@@ -67,7 +67,8 @@ SMPL-H model files are licensed by the Max Planck Institute for Intelligent Syst
 
 ## License
 
-FlowHMR, SAM3D Body and SMPL-H are covered by their own respective licenses.
+This node pack is MIT licensed (see `LICENSE`). FlowHMR, SAM3D Body and SMPL-H are covered
+by their own respective licenses.
 
 ## Credits
 

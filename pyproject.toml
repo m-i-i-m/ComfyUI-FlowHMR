@@ -3,4 +3,5 @@ name = "comfyui-body-motion"
 version = "0.1.0"
 description = "Video-to-body-motion nodes built on ComfyUI's native SAM3D Body, SAM3 and Depth Anything 3 nodes."
 requires-python = ">=3.10"
+license = { file = "LICENSE" }
 dependencies = []
