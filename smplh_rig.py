@@ -81,17 +81,10 @@ def rest_shape(model, betas):
 
 def forward_kinematics(parents, rest_joints, rotations):
     """Global rotations (T, J, 3, 3) and joint positions (T, J, 3) from local rotations, root at rest."""
-    frames, joints = rotations.shape[:2]
-    rot = np.empty_like(rotations)
-    pos = np.empty((frames, joints, 3))
-    for j in range(joints):  # kinematic tree is ordered: parents precede children
-        p = parents[j]
-        if p < 0:
-            rot[:, j] = rotations[:, j]
-            pos[:, j] = rest_joints[j]
-        else:
-            rot[:, j] = rot[:, p] @ rotations[:, j]
-            pos[:, j] = pos[:, p] + rot[:, p] @ (rest_joints[j] - rest_joints[p])
+    rot = global_rotations(parents, rotations)
+    pos = np.empty(rotations.shape[:2] + (3,))
+    for j, p in enumerate(parents):  # parents precede children
+        pos[:, j] = rest_joints[j] if p < 0 else pos[:, p] + rot[:, p] @ (rest_joints[j] - rest_joints[p])
     return rot, pos
 
 

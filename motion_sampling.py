@@ -12,13 +12,15 @@ Motion representation, per frame and normalized by the model's stored statistics
 World axes are y-up; units are metres and seconds.
 """
 
+import logging
+
 import torch
 import torch.nn.functional as F
 
 import comfy.model_management
 import comfy.utils
 
-from .motion_network import FRAME_RATE
+from .motion_network import FRAME_RATE, MAX_FRAMES
 
 # Widths of the representation's components, in order. Model invariant: fixed by
 # the trained output layout (their sum is checked against the checkpoint).
@@ -88,6 +90,9 @@ def sample(patcher, body_tokens, camera_rotation, seed, steps):
     model = patcher.model
     device = patcher.load_device
     frames = body_tokens.shape[0]
+    if frames > MAX_FRAMES:
+        logging.warning("Body motion: %d frames is longer than the %d the model was trained on; "
+                        "quality may drop", frames, MAX_FRAMES)
     width = model.net.motion_in.weight.shape[1]
 
     tokens = body_tokens.to(device, torch.float32)[None]

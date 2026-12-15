@@ -22,8 +22,8 @@ BODY_MODEL_FOLDER = "body_models"
 #     with OpenCV camera axes (translation in the source's units); intrinsics (N, 3, 3) in
 #     source-frame pixels; image_size (H, W).
 #   BODY_MOTION: rotations (T, 52, 3, 3) local joint rotations; joint_positions (T, 52, 3)
-#     world (joint 0 is the pelvis); root_path (T, 3) smoothed ground-plane root with height; shape (16,); foot_contacts (T, 4);
-#     fps (float); frame_start (int). World is y-up, metres.
+#     world (joint 0 is the pelvis); root_path (T, 3) smoothed ground-plane root with height;
+#     shape (16,); foot_contacts (T, 4); fps (float); frame_start (int). World is y-up, metres.
 BodyMotionModel = io.Custom("BODY_MOTION_MODEL")
 BodyTokens = io.Custom("SAM3D_BODY_TOKENS")
 BodyMotion = io.Custom("BODY_MOTION")
