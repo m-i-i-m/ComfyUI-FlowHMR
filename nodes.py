@@ -1,7 +1,5 @@
 """Node definitions (schema and wiring only; algorithms live in the domain modules)."""
 
-import logging
-
 import torch
 from typing_extensions import override
 
@@ -10,7 +8,7 @@ import folder_paths
 from comfy_api.latest import ComfyExtension, io
 
 from .body_tokens import camera_track_from_geometry, extract, intrinsics, person_boxes, track_span
-from .mhr_fit import build_pose_data, map_pose_data
+from .mhr_map import map_pose_data
 from .motion_network import FRAME_RATE, load_body_motion
 from .motion_sampling import sample
 from .smplh_rig import axis_angle_to_matrix, load_body_model, load_motion, pose_data, trans_from_pelvis
@@ -19,9 +17,7 @@ MODEL_FOLDER = "motion_capture"
 BODY_MODEL_FOLDER = "body_models"
 
 # Payload contracts (plain dicts of CPU float32 tensors):
-#   SAM3D_BODY_TOKENS: tokens (T, token_width); frame_start (int); boxes (T, 4) xyxy person boxes;
-#     intrinsics (3, 3) used for every frame; image_size (H, W); frame_count (frames in the clip);
-#     observations: SAM3D's own estimate per token frame (dicts of numpy arrays).
+#   SAM3D_BODY_TOKENS: tokens (T, token_width); frame_start (int); image_size (H, W).
 #   CAMERA_TRACK: per clip frame, rotation (N, 3, 3) and translation (N, 3) world-to-camera
 #     with OpenCV camera axes (translation in the source's units); intrinsics (N, 3, 3) in
 #     source-frame pixels; image_size (H, W).
@@ -114,15 +110,11 @@ class BodyMotion_ExtractTokens(io.ComfyNode):
         else:
             k = intrinsics(height, width, fov)
             cam_int = k[None] if fov > 0 else None
-        tokens, observations = extract(sam3d_body_model, image, frame_start, boxes, cam_int, batch_size)
+        tokens = extract(sam3d_body_model, image, frame_start, boxes, cam_int, batch_size)
         return io.NodeOutput({
             "tokens": tokens,
             "frame_start": frame_start,
-            "boxes": boxes,
-            "intrinsics": k,
             "image_size": (height, width),
-            "frame_count": int(image.shape[0]),
-            "observations": observations,
         })
 
 
@@ -158,47 +150,6 @@ class BodyMotion_Sample(io.ComfyNode):
         motion["fps"] = float(FRAME_RATE)
         motion["frame_start"] = int(tokens["frame_start"])
         return io.NodeOutput(motion)
-
-
-class BodyMotion_ToMHR(io.ComfyNode):
-    @classmethod
-    def define_schema(cls):
-        return io.Schema(
-            node_id="BodyMotion_ToMHR",
-            display_name="Body Motion to MHR Pose",
-            category="image/motion capture",
-            description="Fits body motion onto SAM3D Body's MHR rig and outputs native MHR pose data for "
-                        "SAM3D Body Render, Face Expression and Build Pose File. Body shape and hands come "
-                        "from SAM3D's estimate in the token pass.",
-            inputs=[
-                SAM3DBodyModel.Input("sam3d_body_model"),
-                BodyMotion.Input("motion"),
-                BodyTokens.Input("tokens", tooltip="The tokens the motion was sampled from."),
-                CameraTrack.Input("camera_track", optional=True,
-                                  tooltip="The camera track used for sampling. Leave unconnected for a "
-                                          "static camera."),
-                io.Int.Input("iterations", default=150, min=0, max=2000, advanced=True,
-                             tooltip="Pose fitting steps. 0 keeps SAM3D's per-frame pose, only re-placed."),
-                io.Float.Input("prior_weight", default=0.05, min=0.0, max=10.0, step=0.01, advanced=True,
-                               tooltip="Pull of each joint toward SAM3D's own estimate; constrains joints the "
-                                       "motion does not determine, such as limb twist."),
-                io.Float.Input("smooth_weight", default=1.0, min=0.0, max=100.0, step=0.1, advanced=True,
-                               tooltip="Penalty on frame-to-frame pose change."),
-                io.Int.Input("anchor_window", default=15, min=0, max=600,
-                             tooltip="Frames over which the body's position is pulled onto the person in the "
-                                     "image. 0 keeps the motion's own trajectory, which can drift off the person; "
-                                     "small values follow SAM3D's per-frame position closely."),
-            ],
-            outputs=[MHRPoseData.Output(display_name="mhr_pose_data")],
-        )
-
-    @classmethod
-    def execute(cls, sam3d_body_model, motion, tokens, iterations, prior_weight, smooth_weight,
-                anchor_window, camera_track=None) -> io.NodeOutput:
-        pose_data, residual = build_pose_data(sam3d_body_model, tokens, motion, _span_rotation(camera_track, tokens),
-                                              iterations, prior_weight, smooth_weight, anchor_window)
-        logging.info("Body motion to MHR: mean bone direction error %.1f degrees", residual)
-        return io.NodeOutput(pose_data)
 
 
 class BodyMotion_CameraFromDA3(io.ComfyNode):
@@ -299,7 +250,7 @@ class BodyMotionExtension(ComfyExtension):
     @override
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
         return [BodyMotion_Loader, BodyMotion_CameraFromDA3, BodyMotion_ExtractTokens, BodyMotion_Sample,
-                BodyMotion_ToMHR, BodyMotion_ExchangeSMPLHPoseData,
+                BodyMotion_ExchangeSMPLHPoseData,
                 BodyMotion_ExchangeSAM3DBodyPoseData, BodyMotion_LoadSMPLH]
 
 
