@@ -135,7 +135,7 @@ class BodyMotion_Sample(io.ComfyNode):
                                           "static camera."),
                 io.Int.Input("seed", default=0, min=0, max=0xFFFFFFFFFFFFFFFF, control_after_generate=True),
                 io.Int.Input("steps", default=20, min=1, max=200,
-                             tooltip="Flow integration steps; the model was validated with 20."),
+                             tooltip="Flow integration steps; more is slower."),
             ],
             outputs=[BodyMotion.Output(display_name="motion")],
         )
