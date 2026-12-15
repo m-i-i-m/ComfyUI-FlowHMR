@@ -228,7 +228,7 @@ class BodyMotion_LoadSMPLH(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="BodyMotion_LoadSMPLH",
-            display_name="Load SMPL-H Motion",
+            display_name="Load SMPL-H NPZ Motion",
             category="image/motion capture",
             description="Reads an SMPL-H motion .npz (poses, trans, betas) as pose data for "
                         "Create 3D Animation File. Root motion follows its camera_translation option.",
