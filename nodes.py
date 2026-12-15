@@ -286,14 +286,13 @@ class BodyMotion_ExchangeSAM3DBodyPoseData(io.ComfyNode):
             description="Maps sampled body motion straight onto SAM3D Body's MHR rig, joint by joint, in the "
                         "motion's own world (no camera, no fit). For Create 3D Animation File; root motion "
                         "follows its camera_translation option.",
-            inputs=[SAM3DBodyModel.Input("sam3d_body_model"), BodyMotion.Input("motion"), _body_model_input()],
+            inputs=[SAM3DBodyModel.Input("sam3d_body_model"), BodyMotion.Input("motion")],
             outputs=[MHRPoseData.Output(display_name="mhr_pose_data"), io.Float.Output(display_name="fps")],
         )
 
     @classmethod
-    def execute(cls, sam3d_body_model, motion, body_model) -> io.NodeOutput:
-        smplh = load_body_model(folder_paths.get_full_path_or_raise(BODY_MODEL_FOLDER, body_model))
-        return io.NodeOutput(map_pose_data(sam3d_body_model, motion, smplh), motion["fps"])
+    def execute(cls, sam3d_body_model, motion) -> io.NodeOutput:
+        return io.NodeOutput(map_pose_data(sam3d_body_model, motion), motion["fps"])
 
 
 class BodyMotionExtension(ComfyExtension):

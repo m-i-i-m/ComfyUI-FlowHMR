@@ -14,6 +14,20 @@ at its rest position plus ``trans``.
 import numpy as np
 
 _MAX_INFLUENCES = 8  # skin influences per vertex the native exporter accepts
+# SMPL-H kinematic tree (52 joints): body 0-21, left hand 22-36, right hand 37-51; each hand
+# lists index, middle, pinky, ring, thumb, three joints each.
+SMPLH_PARENTS = np.array(
+    [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19]
+    + [p for wrist, first in ((20, 22), (21, 37)) for f in range(5) for p in (wrist, first + 3 * f, first + 3 * f + 1)]
+)
+
+
+def global_rotations(parents, rotations):
+    """World rotations (T, J, 3, 3) from local joint rotations (T, J, 3, 3)."""
+    out = np.empty_like(rotations)
+    for j, p in enumerate(parents):  # parents precede children
+        out[:, j] = rotations[:, j] if p < 0 else out[:, p] @ rotations[:, j]
+    return out
 
 
 def load_body_model(path):

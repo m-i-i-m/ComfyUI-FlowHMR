@@ -33,7 +33,7 @@ from comfy.ldm.sam3d_body.mhr.mhr_utils import mhr_param_hand_idxs
 from comfy_extras.sam3d_body.export.glb_shared import bind_skel_state, extract_rig_static, zero_pose_rest_verts
 from comfy_extras.sam3d_body.utils import compute_canonical_colors, compute_hand_vert_mask
 
-from .smplh_rig import forward_kinematics, rest_shape
+from .smplh_rig import SMPLH_PARENTS, global_rotations
 
 # Correspondences, as (motion joint, MHR rig joint). Motion joints use the SMPL-H body
 # order; MHR rig joints were identified from the rig's keypoint regressor and rest pose.
@@ -315,6 +315,7 @@ _MAP_WRISTS = (
     (42, 21, (44, 48, 52, 56, 61), (43, 46, 40, 37, 49)),
 )
 _RIG_PELVIS = 1
+_RIG_ANKLES = (4, 20)
 _FLIP = np.array([1.0, -1.0, -1.0])  # rig y-up <-> native camera axes (y and z negated)
 
 
@@ -374,7 +375,21 @@ def _depth(parents, j):
     return d
 
 
-def map_pose_data(sam3d_patcher, motion, smplh_model):
+def _motion_rest_pose(world_rot, joints):
+    """SMPL-H rest joint positions (J, 3) recovered from the motion itself.
+
+    Each bone's rest offset is its posed offset with the parent's world rotation undone,
+    averaged over frames; offsets chained from the root give the rest pose.
+    """
+    rest = np.zeros((len(SMPLH_PARENTS), 3))
+    for j, p in enumerate(SMPLH_PARENTS):
+        if p >= 0:
+            posed = joints[:, j] - joints[:, p]
+            rest[j] = rest[p] + np.einsum("tji,tj->ti", world_rot[:, p], posed).mean(0)
+    return rest
+
+
+def map_pose_data(sam3d_patcher, motion):
     """MHR_POSE_DATA for body motion by direct joint mapping, in the motion's world (y-up, metres)."""
     comfy.model_management.load_models_gpu([sam3d_patcher])
     inner = sam3d_patcher.model
@@ -385,10 +400,9 @@ def map_pose_data(sam3d_patcher, motion, smplh_model):
     shape = np.zeros(head.mhr.NUM_IDENTITY, dtype=np.float32)
     rig_floor = zero_pose_rest_verts(sam3d_patcher, shape)[:, 1].min()
 
-    betas = motion["shape"].double().numpy()
-    smplh_verts, smplh_rest = rest_shape(smplh_model, betas)
-    world_rot, _ = forward_kinematics(smplh_model["parents"], smplh_rest, motion["rotations"].double().numpy())
-    align = _rest_alignment(parents, bind_pos, smplh_rest)
+    world_rot = global_rotations(SMPLH_PARENTS, motion["rotations"].double().numpy())
+    motion_joints = motion["joint_positions"].double().numpy()
+    align = _rest_alignment(parents, bind_pos, _motion_rest_pose(world_rot, motion_joints))
 
     frames, joints = world_rot.shape[0], len(parents)
     delta = np.empty((frames, joints, 3, 3))  # world rotation of each rig joint away from its rest
@@ -403,12 +417,11 @@ def map_pose_data(sam3d_patcher, motion, smplh_model):
         pos[:, j] = bind_pos[j] if p < 0 else pos[:, p] + delta[:, p] @ (bind_pos[j] - bind_pos[p])
     global_rot = delta @ bind_rot
 
-    # Pelvis on the motion's pelvis path, raised or lowered so the rig's feet keep the
-    # SMPL-H body's height above the floor (the rigs' leg lengths differ).
-    smplh_pelvis_height = smplh_rest[0, 1] - smplh_verts[:, 1].min()
-    rig_pelvis_height = bind_pos[_RIG_PELVIS, 1] - rig_floor
-    pelvis = motion["joint_positions"][:, 0].double().numpy()
-    pelvis[:, 1] += rig_pelvis_height - smplh_pelvis_height
+    # Pelvis on the motion's pelvis path, shifted vertically so that at the clip's lowest
+    # ankle the rig's foot rests flat on the floor (y = 0), as it does in the rig's rest pose.
+    pelvis = motion_joints[:, 0].copy()
+    ankles = pos[:, list(_RIG_ANKLES), 1] - pos[:, _RIG_PELVIS, 1][:, None] + pelvis[:, 1][:, None]
+    pelvis[:, 1] += (bind_pos[_RIG_ANKLES[0], 1] - rig_floor) - ankles.min()
     root_offset = (pelvis - bind_pos[_RIG_PELVIS]) * _FLIP
 
     expr = np.zeros(head.num_face_comps, dtype=np.float32)
