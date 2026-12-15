@@ -254,11 +254,11 @@ def _body_model_input():
     )
 
 
-class BodyMotion_ToPoseData(io.ComfyNode):
+class BodyMotion_ExchangeSMPLHPoseData(io.ComfyNode):
     @classmethod
     def define_schema(cls):
         return io.Schema(
-            node_id="BodyMotion_ToPoseData",
+            node_id="BodyMotion_ExchangeSMPLHPoseData",
             display_name="Body Motion Exchange SMPL-H Pose Data",
             category="image/motion capture",
             description="Turns sampled body motion into SMPL-H pose data for Create 3D Animation File, in the "
@@ -280,7 +280,7 @@ class BodyMotionExtension(ComfyExtension):
     @override
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
         return [BodyMotion_Loader, BodyMotion_CameraFromDA3, BodyMotion_ExtractTokens, BodyMotion_Sample,
-                BodyMotion_ToMHR, BodyMotion_ToPoseData, BodyMotion_LoadSMPLH]
+                BodyMotion_ToMHR, BodyMotion_ExchangeSMPLHPoseData, BodyMotion_LoadSMPLH]
 
 
 async def comfy_entrypoint() -> BodyMotionExtension:
