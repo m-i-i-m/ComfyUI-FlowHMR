@@ -13,8 +13,10 @@ from .body_tokens import camera_track_from_geometry, extract, intrinsics, person
 from .mhr_fit import build_pose_data
 from .motion_network import FRAME_RATE, load_body_motion
 from .motion_sampling import sample
+from .smplh_rig import load_body_model, load_motion, pose_data
 
 MODEL_FOLDER = "motion_capture"
+BODY_MODEL_FOLDER = "body_models"
 
 # Payload contracts (plain dicts of CPU float32 tensors):
 #   SAM3D_BODY_TOKENS: tokens (T, token_width); frame_start (int); boxes (T, 4) xyxy person boxes;
@@ -34,6 +36,7 @@ SAM3TrackData = io.Custom("SAM3_TRACK_DATA")
 MHRPoseData = io.Custom("MHR_POSE_DATA")
 CameraTrack = io.Custom("CAMERA_TRACK")
 DA3Geometry = io.Custom("DA3_GEOMETRY")
+ExternalRigPoseData = io.Custom("KIMODO_POSE_DATA")  # native pose data for non-MHR rigs
 
 
 def _span_rotation(camera_track, tokens):
@@ -220,11 +223,38 @@ class BodyMotion_CameraFromDA3(io.ComfyNode):
         return io.NodeOutput(camera_track_from_geometry(da3_geometry))
 
 
+class BodyMotion_LoadSMPLH(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="BodyMotion_LoadSMPLH",
+            display_name="Load SMPL-H Motion",
+            category="image/motion capture",
+            description="Reads an SMPL-H motion .npz (poses, trans, betas) as pose data for "
+                        "Create 3D Animation File. Root motion follows its camera_translation option.",
+            inputs=[
+                io.String.Input("motion_file", tooltip="Path to an SMPL-H motion .npz with poses, trans and betas."),
+                io.Combo.Input(
+                    "body_model",
+                    options=[f for f in folder_paths.get_filename_list(BODY_MODEL_FOLDER) if f.lower().endswith(".npz")],
+                    tooltip="SMPL-H model .npz from models/body_models (or a mapped extra path).",
+                ),
+            ],
+            outputs=[ExternalRigPoseData.Output(display_name="pose_data"), io.Float.Output(display_name="fps")],
+        )
+
+    @classmethod
+    def execute(cls, motion_file, body_model) -> io.NodeOutput:
+        model = load_body_model(folder_paths.get_full_path_or_raise(BODY_MODEL_FOLDER, body_model))
+        poses, trans, betas, fps = load_motion(motion_file.strip().strip('"'))
+        return io.NodeOutput(pose_data(model, poses, trans, betas), fps)
+
+
 class BodyMotionExtension(ComfyExtension):
     @override
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
         return [BodyMotion_Loader, BodyMotion_CameraFromDA3, BodyMotion_ExtractTokens, BodyMotion_Sample,
-                BodyMotion_ToMHR]
+                BodyMotion_ToMHR, BodyMotion_LoadSMPLH]
 
 
 async def comfy_entrypoint() -> BodyMotionExtension:
