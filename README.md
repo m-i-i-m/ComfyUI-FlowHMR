@@ -1,13 +1,16 @@
-# Body Motion for ComfyUI
+# FlowHMR for ComfyUI
 
 Video to world-space human motion with the released FlowHMR weights, built on ComfyUI's
-native SAM3D Body, SAM3 and Depth Anything 3 nodes. No extra dependencies, no downloads.
+native SAM3D Body, SAM3 and Depth Anything 3 nodes. Experimental; builds on Kijai's native
+SAM3D Body implementation and reuses its workflow.
 
 The model generates SMPL-H motion (y-up, metres, 30 fps) in a gravity-level world. It is
 plausible motion, not a matchmove: camera rotation conditions it, but the result is not
 locked to the plate.
 
-## Nodes
+# No Autodownload: This is a choice. Fetch them yourself or have an agent set it up.
+
+## Node Pack: Body Motion
 
 | Node | Purpose |
 |---|---|
@@ -20,19 +23,13 @@ locked to the plate.
 | Load SMPL-H NPZ Motion | SMPL-H motion `.npz` (poses, trans, betas) as pose data |
 
 Pose data from the exchange nodes feeds native **Create 3D Animation File** (GLB or BVH),
-saved with native **Save 3D Model**. Connect the node's `fps` output to its `fps` input.
-Its `camera_translation` option controls root motion: `absolute` for the world path,
-`centered` to start at the origin, `off` to stay in place.
+saved with native **Save 3D Model**. Connect the exchange node's `fps` output to Create 3D
+Animation File's `fps` input. Its `camera_translation` option controls root motion:
+`absolute` for the world path, `centered` to start at the origin, `off` to stay in place.
 
 ## Workflow
 
-```
-Load Video -> SAM3 track -> Extract SAM3D Body Tokens -> Sample Body Motion
-           -> (optional) Run Depth Anything 3 -> DA3 Geometry to Camera Track -> camera_track
-Sample Body Motion -> Body Motion Exchange ... Pose Data -> Create 3D Animation File -> Save 3D Model
-```
-
-Leave `camera_track` unconnected for a locked-off shot.
+See `workflow/utility_flow_hmr_smplh_sam3d_body.json`.
 
 ## Models
 
@@ -45,6 +42,18 @@ body_models: <path>      # smplh/SMPLH_NEUTRAL.npz (SMPL-H nodes only)
 
 SAM3D Body and Depth Anything 3 use their native model folders.
 
+The `body_motion` weights are the FlowHMR weights, converted. They are not redistributed
+here: download the checkpoints from
+[fafsaf1/flowhmr-0.46B](https://huggingface.co/fafsaf1/flowhmr-0.46B) and convert them
+with ComfyUI's embedded python into your `motion_capture` folder:
+
+```
+python -I tools/convert_weights.py flowhmr_latest/flowhmr_latest.ckpt <out_dir> --name body_motion
+python -I tools/convert_weights.py flowhmr_base/flowhmr_base.ckpt <out_dir> --name body_motion_pretrain
+```
+
+Add `--dtype bf16` for half-size `_bf16` files.
+
 SMPL-H model files are licensed by the Max Planck Institute for Intelligent Systems
 (non-commercial research). Download them yourself from the MANO site ("Extended SMPL+H",
 `.npz`); they are not distributed here. `.pkl` model files are not supported.
@@ -55,3 +64,13 @@ SMPL-H model files are licensed by the Max Planck Institute for Intelligent Syst
 - Depth Anything 3 multiview runs all frames at once and can run out of memory on long clips.
 - Body Motion Exchange Sam3d Body Pose Data uses the average MHR body shape and has no camera,
   so Render 3D Body Pose does not accept it.
+
+## License
+
+FlowHMR, SAM3D Body and SMPL-H are covered by their own respective licenses.
+
+## Credits
+
+Motion model and weights: the FlowHMR authors
+([fafsaf1/flowhmr-0.46B](https://huggingface.co/fafsaf1/flowhmr-0.46B)).
+SAM3D Body native implementation: Kijai.
