@@ -259,7 +259,7 @@ class BodyMotion_ToPoseData(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="BodyMotion_ToPoseData",
-            display_name="Body Motion to Pose Data",
+            display_name="Body Motion Exchange SMPL-H Pose Data",
             category="image/motion capture",
             description="Turns sampled body motion into SMPL-H pose data for Create 3D Animation File, in the "
                         "motion's own world (y-up, metres). Root motion follows its camera_translation option.",
