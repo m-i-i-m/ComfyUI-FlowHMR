@@ -26,7 +26,7 @@ BODY_MODEL_FOLDER = "body_models"
 #     with OpenCV camera axes (translation in the source's units); intrinsics (N, 3, 3) in
 #     source-frame pixels; image_size (H, W).
 #   BODY_MOTION: rotations (T, 52, 3, 3) local joint rotations; joint_positions (T, 52, 3)
-#     world; root_path (T, 3) ground-plane root with height; shape (16,); foot_contacts (T, 4);
+#     world (joint 0 is the pelvis); root_path (T, 3) smoothed ground-plane root with height; shape (16,); foot_contacts (T, 4);
 #     fps (float); frame_start (int). World is y-up, metres.
 BodyMotionModel = io.Custom("BODY_MOTION_MODEL")
 BodyTokens = io.Custom("SAM3D_BODY_TOKENS")
@@ -271,7 +271,8 @@ class BodyMotion_ToPoseData(io.ComfyNode):
     def execute(cls, motion, body_model) -> io.NodeOutput:
         model = load_body_model(folder_paths.get_full_path_or_raise(BODY_MODEL_FOLDER, body_model))
         betas = motion["shape"].double().numpy()
-        trans = trans_from_pelvis(model, betas, motion["root_path"].double().numpy())
+        pelvis = motion["joint_positions"][:, 0].double().numpy()  # root_path is the smoothed ground track
+        trans = trans_from_pelvis(model, betas, pelvis)
         return io.NodeOutput(pose_data(model, motion["rotations"].double().numpy(), trans, betas), motion["fps"])
 
 
