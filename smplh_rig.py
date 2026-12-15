@@ -13,6 +13,8 @@ at its rest position plus ``trans``.
 
 import numpy as np
 
+from .motion_network import FRAME_RATE
+
 _MAX_INFLUENCES = 8  # skin influences per vertex the native exporter accepts
 # SMPL-H kinematic tree (52 joints): body 0-21, left hand 22-36, right hand 37-51; each hand
 # lists index, middle, pinky, ring, thumb, three joints each.
@@ -51,7 +53,7 @@ def load_motion(path):
         trans = data["trans"].astype(np.float64).reshape(-1, 3)
         betas = data["betas"].astype(np.float64).reshape(-1) if "betas" in data.files else np.zeros(0)
         rate_key = next((k for k in ("mocap_framerate", "mocap_frame_rate", "fps") if k in data.files), None)
-        fps = float(data[rate_key]) if rate_key else 30.0
+        fps = float(data[rate_key]) if rate_key else float(FRAME_RATE)
     poses = poses.reshape(poses.shape[0], -1, 3)
     if poses.shape[0] != trans.shape[0]:
         raise ValueError(f"motion file has {poses.shape[0]} poses but {trans.shape[0]} translations")
