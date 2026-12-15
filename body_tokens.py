@@ -107,6 +107,29 @@ def intrinsics(height, width, fov):
     return torch.tensor([[focal, 0.0, width / 2.0], [0.0, focal, height / 2.0], [0.0, 0.0, 1.0]])
 
 
+def geometry_camera(geometry, frame_start, frames, height, width):
+    """World-to-camera rotations (frames, 3, 3) and one (3, 3) intrinsics in source-frame
+    pixels, from native Depth Anything 3 multi-view geometry for the token span.
+
+    Native DA3 reports intrinsics in the pixel space it ran at, with the principal point at
+    that image's centre; the ratio of the source centre to that principal point rescales them.
+    A fixed lens is assumed: SAM3D takes one intrinsics matrix, so the span's median is used.
+    """
+    if geometry.get("mode") != "multiview" or "extrinsics" not in geometry:
+        raise ValueError("da3_geometry needs Run Depth Anything 3 in multiview mode (Small or Base model)")
+    extrinsics, k = geometry["extrinsics"][0], geometry["intrinsics"][0]
+    if extrinsics.shape[0] != geometry["image"].shape[0] or tuple(geometry["image"].shape[1:3]) != (height, width):
+        raise ValueError("da3_geometry must come from the same frames as the image")
+    rotation = extrinsics[frame_start:frame_start + frames, :, :3].float()
+    if not torch.isfinite(rotation).all():
+        raise ValueError("da3_geometry has no valid camera; use pose_method cam_dec")
+    k = k[frame_start:frame_start + frames].float().median(dim=0).values
+    sx, sy = (width / 2.0) / k[0, 2], (height / 2.0) / k[1, 2]
+    return rotation, torch.tensor([[k[0, 0] * sx, 0.0, width / 2.0],
+                                   [0.0, k[1, 1] * sy, height / 2.0],
+                                   [0.0, 0.0, 1.0]])
+
+
 # Fields of SAM3D's own per-frame estimate kept for fitting motion back onto MHR.
 OBSERVATION_FIELDS = ("bbox", "focal_length", "pred_cam_t", "global_rot", "body_pose_params",
                       "hand_pose_params", "scale_params", "shape_params", "pred_keypoints_3d",
@@ -114,9 +137,10 @@ OBSERVATION_FIELDS = ("bbox", "focal_length", "pred_cam_t", "global_rot", "body_
 
 
 @torch.no_grad()
-def extract(sam3d_patcher, image, frame_start, boxes, fov, batch_size):
+def extract(sam3d_patcher, image, frame_start, boxes, cam_int, batch_size):
     """Tokens (T, 3 * decoder_width) float32 CPU for frames frame_start .. frame_start + T - 1,
-    and SAM3D's per-frame estimate for the same frames (dicts of OBSERVATION_FIELDS)."""
+    and SAM3D's per-frame estimate for the same frames (dicts of OBSERVATION_FIELDS).
+    cam_int is (1, 3, 3) intrinsics, or None for SAM3D's diagonal-focal default."""
     body_tap, hand_tap = _DecoderTap(), _DecoderTap()
     patcher = sam3d_patcher.clone()
     patcher.add_object_patch("decoder.forward", body_tap.wrap(patcher.get_model_object("decoder.forward")))
@@ -124,8 +148,6 @@ def extract(sam3d_patcher, image, frame_start, boxes, fov, batch_size):
 
     inner = patcher.model
     frames = boxes.shape[0]
-    height, width = image.shape[1], image.shape[2]
-    cam_int = cam_int_from_fov(int(height), int(width), float(fov))
     chunk = max(1, min(int(batch_size), frames))
     comfy.model_management.load_models_gpu(
         [patcher], memory_required=inner.memory_used_forward(chunk, True))

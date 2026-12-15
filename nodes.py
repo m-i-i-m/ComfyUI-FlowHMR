@@ -9,7 +9,7 @@ import comfy.utils
 import folder_paths
 from comfy_api.latest import ComfyExtension, io
 
-from .body_tokens import extract, intrinsics, person_boxes
+from .body_tokens import extract, geometry_camera, intrinsics, person_boxes
 from .mhr_fit import build_pose_data
 from .motion_network import FRAME_RATE, load_body_motion
 from .motion_sampling import sample
@@ -19,19 +19,18 @@ MODEL_FOLDER = "motion_capture"
 # Payload contracts (plain dicts of CPU float32 tensors):
 #   SAM3D_BODY_TOKENS: tokens (T, token_width); frame_start (int); boxes (T, 4) xyxy person boxes;
 #     intrinsics (3, 3) used for every frame; image_size (H, W); frame_count (frames in the clip);
-#     observations: SAM3D's own estimate per token frame (dicts of numpy arrays).
-#   CAMERA_TRACK: rotation (T, 3, 3) and translation (T, 3), world-to-camera with OpenCV
-#     camera axes; intrinsics (T, 3, 3) in source-frame pixels, or None.
+#     observations: SAM3D's own estimate per token frame (dicts of numpy arrays);
+#     camera_rotation (T, 3, 3) world-to-camera from Depth Anything 3, or None for a static camera.
 #   BODY_MOTION: rotations (T, 52, 3, 3) local joint rotations; joint_positions (T, 52, 3)
 #     world; root_path (T, 3) ground-plane root with height; shape (16,); foot_contacts (T, 4);
 #     fps (float); frame_start (int). World is y-up, metres.
 BodyMotionModel = io.Custom("BODY_MOTION_MODEL")
 BodyTokens = io.Custom("SAM3D_BODY_TOKENS")
-CameraTrack = io.Custom("CAMERA_TRACK")
 BodyMotion = io.Custom("BODY_MOTION")
 SAM3DBodyModel = io.Custom("SAM3D_BODY_MODEL")
 SAM3TrackData = io.Custom("SAM3_TRACK_DATA")
 MHRPoseData = io.Custom("MHR_POSE_DATA")
+DA3Geometry = io.Custom("DA3_GEOMETRY")
 
 
 class BodyMotion_Loader(io.ComfyNode):
@@ -75,10 +74,15 @@ class BodyMotion_ExtractTokens(io.ComfyNode):
                                     tooltip="SAM3 Video Track output; takes precedence over bboxes."),
                 io.BoundingBox.Input("bboxes", optional=True, force_input=True,
                                      tooltip="Per-frame detector boxes, used when no track is connected."),
+                DA3Geometry.Input("da3_geometry", optional=True,
+                                  tooltip="Run Depth Anything 3 output (multiview, cam_dec) for the same frames. "
+                                          "Supplies the camera: lens for SAM3D and rotation per frame for the "
+                                          "motion. Leave unconnected for a static camera."),
                 io.Int.Input("object_index", default=0, min=0, max=255,
                              tooltip="Which tracked object (or detection per frame) is the person."),
                 io.Float.Input("fov", default=0.0, min=0.0, max=180.0, step=0.1, advanced=True,
-                               tooltip="Vertical FOV in degrees. 0 = diagonal-focal default, as in SAM3D Predict."),
+                               tooltip="Vertical FOV in degrees when no da3_geometry is connected. "
+                                       "0 = diagonal-focal default, as in SAM3D Predict."),
                 io.Int.Input("batch_size", default=64, min=1, max=512, advanced=True,
                              tooltip="Frames per SAM3D pass. Larger uses more VRAM."),
             ],
@@ -87,18 +91,26 @@ class BodyMotion_ExtractTokens(io.ComfyNode):
 
     @classmethod
     def execute(cls, sam3d_body_model, image, object_index, fov, batch_size,
-                track_data=None, bboxes=None) -> io.NodeOutput:
+                track_data=None, bboxes=None, da3_geometry=None) -> io.NodeOutput:
         frame_start, boxes = person_boxes(image, track_data, bboxes, object_index)
-        tokens, observations = extract(sam3d_body_model, image, frame_start, boxes, fov, batch_size)
         height, width = int(image.shape[1]), int(image.shape[2])
+        rotation = None
+        if da3_geometry is not None:
+            rotation, k = geometry_camera(da3_geometry, frame_start, boxes.shape[0], height, width)
+            cam_int = k[None]
+        else:
+            k = intrinsics(height, width, fov)
+            cam_int = k[None] if fov > 0 else None
+        tokens, observations = extract(sam3d_body_model, image, frame_start, boxes, cam_int, batch_size)
         return io.NodeOutput({
             "tokens": tokens,
             "frame_start": frame_start,
             "boxes": boxes,
-            "intrinsics": intrinsics(height, width, fov),
+            "intrinsics": k,
             "image_size": (height, width),
             "frame_count": int(image.shape[0]),
             "observations": observations,
+            "camera_rotation": rotation,
         })
 
 
@@ -110,12 +122,10 @@ class BodyMotion_Sample(io.ComfyNode):
             display_name="Sample Body Motion",
             category="image/motion capture",
             description="Generates world-space body motion for one tracked person from SAM3D Body tokens "
-                        f"and an optional camera track. Frames are treated as {FRAME_RATE} fps.",
+                        f"Camera motion comes with the tokens. Frames are treated as {FRAME_RATE} fps.",
             inputs=[
                 BodyMotionModel.Input("model"),
                 BodyTokens.Input("tokens"),
-                CameraTrack.Input("camera_track", optional=True,
-                                  tooltip="Camera rotation per frame. Leave unconnected for a static camera."),
                 io.Int.Input("seed", default=0, min=0, max=0xFFFFFFFFFFFFFFFF, control_after_generate=True),
                 io.Int.Input("steps", default=20, min=1, max=200,
                              tooltip="Flow integration steps; the model was validated with 20."),
@@ -124,15 +134,11 @@ class BodyMotion_Sample(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, model, tokens, seed, steps, camera_track=None) -> io.NodeOutput:
+    def execute(cls, model, tokens, seed, steps) -> io.NodeOutput:
         body_tokens = tokens["tokens"]
-        frames = body_tokens.shape[0]
-        if camera_track is None:
-            rotation = torch.eye(3).expand(frames, 3, 3)
-        else:
-            rotation = camera_track["rotation"]
-            if rotation.shape[0] != frames:
-                raise ValueError(f"camera_track has {rotation.shape[0]} frames but tokens have {frames}")
+        rotation = tokens.get("camera_rotation")
+        if rotation is None:
+            rotation = torch.eye(3).expand(body_tokens.shape[0], 3, 3)
         motion = sample(model, body_tokens, rotation, seed, steps)
         motion["fps"] = float(FRAME_RATE)
         motion["frame_start"] = int(tokens["frame_start"])
@@ -153,8 +159,6 @@ class BodyMotion_ToMHR(io.ComfyNode):
                 SAM3DBodyModel.Input("sam3d_body_model"),
                 BodyMotion.Input("motion"),
                 BodyTokens.Input("tokens", tooltip="The tokens the motion was sampled from."),
-                CameraTrack.Input("camera_track", optional=True,
-                                  tooltip="The camera track used for sampling. Leave unconnected for a static camera."),
                 io.Int.Input("iterations", default=150, min=0, max=2000, advanced=True,
                              tooltip="Pose fitting steps. 0 keeps SAM3D's per-frame pose, only re-placed."),
                 io.Float.Input("prior_weight", default=0.05, min=0.0, max=10.0, step=0.01, advanced=True,
@@ -171,10 +175,9 @@ class BodyMotion_ToMHR(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, sam3d_body_model, motion, tokens, iterations, prior_weight, smooth_weight, anchor_window,
-                camera_track=None) -> io.NodeOutput:
-        rotation = None if camera_track is None else camera_track["rotation"]
-        pose_data, residual = build_pose_data(sam3d_body_model, tokens, motion, rotation,
+    def execute(cls, sam3d_body_model, motion, tokens, iterations, prior_weight, smooth_weight,
+                anchor_window) -> io.NodeOutput:
+        pose_data, residual = build_pose_data(sam3d_body_model, tokens, motion, tokens.get("camera_rotation"),
                                               iterations, prior_weight, smooth_weight, anchor_window)
         logging.info("Body motion to MHR: mean bone direction error %.1f degrees", residual)
         return io.NodeOutput(pose_data)
