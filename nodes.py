@@ -10,7 +10,7 @@ import folder_paths
 from comfy_api.latest import ComfyExtension, io
 
 from .body_tokens import camera_track_from_geometry, extract, intrinsics, person_boxes, track_span
-from .mhr_fit import build_pose_data
+from .mhr_fit import build_pose_data, map_pose_data
 from .motion_network import FRAME_RATE, load_body_motion
 from .motion_sampling import sample
 from .smplh_rig import axis_angle_to_matrix, load_body_model, load_motion, pose_data, trans_from_pelvis
@@ -276,11 +276,32 @@ class BodyMotion_ExchangeSMPLHPoseData(io.ComfyNode):
         return io.NodeOutput(pose_data(model, motion["rotations"].double().numpy(), trans, betas), motion["fps"])
 
 
+class BodyMotion_ExchangeSAM3DBodyPoseData(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="BodyMotion_ExchangeSAM3DBodyPoseData",
+            display_name="Body Motion Exchange Sam3d Body Pose Data",
+            category="image/motion capture",
+            description="Maps sampled body motion straight onto SAM3D Body's MHR rig, joint by joint, in the "
+                        "motion's own world (no camera, no fit). For Create 3D Animation File; root motion "
+                        "follows its camera_translation option.",
+            inputs=[SAM3DBodyModel.Input("sam3d_body_model"), BodyMotion.Input("motion"), _body_model_input()],
+            outputs=[MHRPoseData.Output(display_name="mhr_pose_data"), io.Float.Output(display_name="fps")],
+        )
+
+    @classmethod
+    def execute(cls, sam3d_body_model, motion, body_model) -> io.NodeOutput:
+        smplh = load_body_model(folder_paths.get_full_path_or_raise(BODY_MODEL_FOLDER, body_model))
+        return io.NodeOutput(map_pose_data(sam3d_body_model, motion, smplh), motion["fps"])
+
+
 class BodyMotionExtension(ComfyExtension):
     @override
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
         return [BodyMotion_Loader, BodyMotion_CameraFromDA3, BodyMotion_ExtractTokens, BodyMotion_Sample,
-                BodyMotion_ToMHR, BodyMotion_ExchangeSMPLHPoseData, BodyMotion_LoadSMPLH]
+                BodyMotion_ToMHR, BodyMotion_ExchangeSMPLHPoseData,
+                BodyMotion_ExchangeSAM3DBodyPoseData, BodyMotion_LoadSMPLH]
 
 
 async def comfy_entrypoint() -> BodyMotionExtension:

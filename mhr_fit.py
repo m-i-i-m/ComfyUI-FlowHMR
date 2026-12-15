@@ -14,6 +14,10 @@
    body off the person in the image; an optional low-pass correction pulls the hip
    centre toward SAM3D's per-frame position over a window, keeping the motion's
    short-term movement and SAM3D's long-term image alignment.
+
+Direct mapping (map_pose_data) skips the camera and the fit: each mapped MHR joint takes
+its SMPL-H joint's world rotation, corrected once for the two rigs' different rest poses,
+and the body stays in the motion's own world.
 """
 
 import numpy as np
@@ -26,7 +30,10 @@ from comfy.ldm.sam3d_body.mhr.mhr_rig import (  # native rig internals, reused s
     _quat_multiply,
 )
 from comfy.ldm.sam3d_body.mhr.mhr_utils import mhr_param_hand_idxs
+from comfy_extras.sam3d_body.export.glb_shared import bind_skel_state, extract_rig_static, zero_pose_rest_verts
 from comfy_extras.sam3d_body.utils import compute_canonical_colors, compute_hand_vert_mask
+
+from .smplh_rig import forward_kinematics, rest_shape
 
 # Correspondences, as (motion joint, MHR rig joint). Motion joints use the SMPL-H body
 # order; MHR rig joints were identified from the rig's keypoint regressor and rest pose.
@@ -271,3 +278,149 @@ def build_pose_data(sam3d_patcher, tokens, motion, camera_rotation, iterations, 
         "hand_vert_mask": compute_hand_vert_mask(inner),
     }
     return pose_data, residual
+
+
+# Direct mapping: (rig joint, rig direction (from, to), SMPL-H joint, SMPL-H direction (from, to)).
+# Directions are the bone each joint rotates, used to correct for the rest poses (MHR rests
+# in an A-pose, SMPL-H in a T-pose; both y-up, facing +z, left at +x). Rig joints not listed
+# move rigidly with their parent.
+def _finger(rig_chain, motion_chain):
+    """Rig chain (base, middle, end, tip) onto SMPL-H (base, middle, end); the last bone has no SMPL-H tip."""
+    (a, b, c, tip), (f1, f2, f3) = rig_chain, motion_chain
+    return ((a, (a, b), f1, (f1, f2)), (b, (b, c), f2, (f2, f3)), (c, (c, tip), f3, (f2, f3)))
+
+
+_MAP_BODY = (
+    (1, (1, 37), 0, (0, 9)),                                   # pelvis
+    (35, (35, 36), 3, (3, 6)), (36, (36, 37), 6, (6, 9)), (37, (37, 110), 9, (9, 12)),  # spine
+    (110, (110, 113), 12, (12, 15)), (113, (110, 113), 15, (12, 15)),                   # neck, head
+    (2, (2, 3), 1, (1, 4)), (3, (3, 4), 4, (4, 7)), (4, (4, 7), 7, (7, 10)),           # left leg
+    (18, (18, 19), 2, (2, 5)), (19, (19, 20), 5, (5, 8)), (20, (20, 23), 8, (8, 11)),  # right leg
+    (74, (74, 75), 13, (13, 16)), (75, (75, 76), 16, (16, 18)), (76, (76, 78), 18, (18, 20)),  # left arm
+    (38, (38, 39), 14, (14, 17)), (39, (39, 40), 17, (17, 19)), (40, (40, 42), 19, (19, 21)),  # right arm
+)
+_MAP_FINGERS = (
+    # left hand (rig wrist 78, SMPL-H wrist 20): pinky, ring, middle, index, thumb
+    *_finger((80, 81, 82, 83), (28, 29, 30)), *_finger((84, 85, 86, 87), (31, 32, 33)),
+    *_finger((88, 89, 90, 91), (25, 26, 27)), *_finger((92, 93, 94, 95), (22, 23, 24)),
+    *_finger((97, 98, 99, 100), (34, 35, 36)),
+    # right hand (rig wrist 42, SMPL-H wrist 21)
+    *_finger((44, 45, 46, 47), (43, 44, 45)), *_finger((48, 49, 50, 51), (46, 47, 48)),
+    *_finger((52, 53, 54, 55), (40, 41, 42)), *_finger((56, 57, 58, 59), (37, 38, 39)),
+    *_finger((61, 62, 63, 64), (49, 50, 51)),
+)
+# Wrists: (rig wrist, SMPL-H wrist, rig finger bases, SMPL-H finger bases), aligned as a whole hand.
+_MAP_WRISTS = (
+    (78, 20, (80, 84, 88, 92, 97), (28, 31, 25, 22, 34)),
+    (42, 21, (44, 48, 52, 56, 61), (43, 46, 40, 37, 49)),
+)
+_RIG_PELVIS = 1
+_FLIP = np.array([1.0, -1.0, -1.0])  # rig y-up <-> native camera axes (y and z negated)
+
+
+def _unit(v):
+    return v / np.linalg.norm(v)
+
+
+def _between(a, b):
+    """Smallest rotation taking unit vector a onto unit vector b."""
+    axis, cos = np.cross(a, b), float(np.dot(a, b))
+    if cos < -1.0 + 1e-9:  # opposite: any perpendicular axis
+        axis = np.cross(a, [1.0, 0.0, 0.0] if abs(a[0]) < 0.9 else [0.0, 1.0, 0.0])
+        axis = _unit(axis)
+        return 2.0 * np.outer(axis, axis) - np.eye(3)
+    k = np.array([[0.0, -axis[2], axis[1]], [axis[2], 0.0, -axis[0]], [-axis[1], axis[0], 0.0]])
+    return np.eye(3) + k + k @ k / (1.0 + cos)
+
+
+def _quat_to_matrix(q):
+    """(..., 4) x y z w -> (..., 3, 3)."""
+    x, y, z, w = (q[..., i] for i in range(4))
+    return np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+                     2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+                     2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1).reshape(q.shape[:-1] + (3, 3))
+
+
+def _rest_alignment(parents, bind_pos, smplh_rest):
+    """Per mapped rig joint: (SMPL-H joint, rotation taking the rig's rest bone onto SMPL-H's rest bone).
+
+    Corrections compose down each chain (a forearm starts from its upper arm's), so twist
+    stays consistent along a limb; wrists are aligned from all five finger bases at once.
+    """
+    entries = {j: (k, rf, mf) for j, rf, k, mf in _MAP_BODY + _MAP_FINGERS}
+    wrists = {w: (k, rb, mb) for w, k, rb, mb in _MAP_WRISTS}
+    align = {}
+    for j in sorted(set(entries) | set(wrists), key=lambda i: _depth(parents, i)):
+        a = parents[j]
+        while a >= 0 and a not in align:
+            a = parents[a]
+        base = align[a][1] if a >= 0 else np.eye(3)
+        if j in wrists:
+            k, rig_bases, motion_bases = wrists[j]
+            p = bind_pos[list(rig_bases)] - bind_pos[j]
+            q = smplh_rest[list(motion_bases)] - smplh_rest[k]
+            align[j] = (k, _kabsch(p, q))
+            continue
+        k, (rf, rt), (mf, mt) = entries[j]
+        rig_dir = base @ _unit(bind_pos[rt] - bind_pos[rf])
+        align[j] = (k, _between(rig_dir, _unit(smplh_rest[mt] - smplh_rest[mf])) @ base)
+    return align
+
+
+def _depth(parents, j):
+    d = 0
+    while parents[j] >= 0:
+        j, d = parents[j], d + 1
+    return d
+
+
+def map_pose_data(sam3d_patcher, motion, smplh_model):
+    """MHR_POSE_DATA for body motion by direct joint mapping, in the motion's world (y-up, metres)."""
+    comfy.model_management.load_models_gpu([sam3d_patcher])
+    inner = sam3d_patcher.model
+    head = inner.head_pose
+    parents = extract_rig_static(sam3d_patcher)["parents"].astype(np.int64)
+    bind = bind_skel_state(sam3d_patcher).astype(np.float64)
+    bind_pos, bind_rot = bind[:, :3] * 0.01, _quat_to_matrix(bind[:, 3:7])
+    shape = np.zeros(head.mhr.NUM_IDENTITY, dtype=np.float32)
+    rig_floor = zero_pose_rest_verts(sam3d_patcher, shape)[:, 1].min()
+
+    betas = motion["shape"].double().numpy()
+    smplh_verts, smplh_rest = rest_shape(smplh_model, betas)
+    world_rot, _ = forward_kinematics(smplh_model["parents"], smplh_rest, motion["rotations"].double().numpy())
+    align = _rest_alignment(parents, bind_pos, smplh_rest)
+
+    frames, joints = world_rot.shape[0], len(parents)
+    delta = np.empty((frames, joints, 3, 3))  # world rotation of each rig joint away from its rest
+    pos = np.empty((frames, joints, 3))
+    for j in sorted(range(joints), key=lambda i: _depth(parents, i)):
+        p = parents[j]
+        if j in align:
+            k, a = align[j]
+            delta[:, j] = world_rot[:, k] @ a
+        else:
+            delta[:, j] = delta[:, p] if p >= 0 else np.eye(3)
+        pos[:, j] = bind_pos[j] if p < 0 else pos[:, p] + delta[:, p] @ (bind_pos[j] - bind_pos[p])
+    global_rot = delta @ bind_rot
+
+    # Pelvis on the motion's pelvis path, raised or lowered so the rig's feet keep the
+    # SMPL-H body's height above the floor (the rigs' leg lengths differ).
+    smplh_pelvis_height = smplh_rest[0, 1] - smplh_verts[:, 1].min()
+    rig_pelvis_height = bind_pos[_RIG_PELVIS, 1] - rig_floor
+    pelvis = motion["joint_positions"][:, 0].double().numpy()
+    pelvis[:, 1] += rig_pelvis_height - smplh_pelvis_height
+    root_offset = (pelvis - bind_pos[_RIG_PELVIS]) * _FLIP
+
+    expr = np.zeros(head.num_face_comps, dtype=np.float32)
+    all_frames = [[{
+        "pred_global_rots": global_rot[t].astype(np.float32),
+        "pred_joint_coords": (pos[t] * _FLIP).astype(np.float32),
+        "pred_cam_t": root_offset[t].astype(np.float32),
+        "shape_params": shape, "expr_params": expr,
+    }] for t in range(frames)]
+    return {
+        "frames": all_frames,
+        "faces": head.faces_np(),
+        "canonical_colors": compute_canonical_colors(inner),
+        "hand_vert_mask": compute_hand_vert_mask(inner),
+    }
