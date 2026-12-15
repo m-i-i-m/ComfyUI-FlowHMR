@@ -44,7 +44,7 @@ def load_motion(path):
     return poses, trans, betas, fps
 
 
-def _axis_angle_to_matrix(v):
+def axis_angle_to_matrix(v):
     """Rodrigues: (..., 3) axis-angle to (..., 3, 3)."""
     angle = np.linalg.norm(v, axis=-1, keepdims=True)
     axis = v / np.maximum(angle, 1e-12)
@@ -90,14 +90,19 @@ def _compact_skin(weights):
     return order.astype(np.uint16), top.astype(np.float32), used
 
 
-def pose_data(model, poses, trans, betas):
-    """Native external-rig pose data (one track) for an SMPL-H motion."""
+def trans_from_pelvis(model, betas, pelvis):
+    """SMPL-H ``trans`` (T, 3) that puts the pelvis on a given world path (T, 3)."""
+    return pelvis - rest_shape(model, betas)[1][0]
+
+
+def pose_data(model, rotations, trans, betas):
+    """Native external-rig pose data (one track) from local joint rotations (T, J, 3, 3)."""
     parents = model["parents"]
     joints = len(parents)
-    if poses.shape[1] < joints:
-        raise ValueError(f"motion has {poses.shape[1]} joints; the body model has {joints}")
+    if rotations.shape[1] < joints:
+        raise ValueError(f"motion has {rotations.shape[1]} joints; the body model has {joints}")
     verts, rest_joints = rest_shape(model, betas)
-    rot, pos = forward_kinematics(parents, rest_joints, _axis_angle_to_matrix(poses[:, :joints]))
+    rot, pos = forward_kinematics(parents, rest_joints, rotations[:, :joints].astype(np.float64))
     root_offset = trans * np.array([1.0, -1.0, -1.0])  # the exporter negates y and z back
 
     skin_joints, skin_weights, influences = _compact_skin(model["weights"])
@@ -107,7 +112,7 @@ def pose_data(model, poses, trans, betas):
     faces = model["f"].astype(np.uint32)
     frames = [[{"pred_global_rots": rot[t].astype(np.float32),
                 "pred_joint_coords": pos[t].astype(np.float32),
-                "pred_cam_t": root_offset[t].astype(np.float32)}] for t in range(len(poses))]
+                "pred_cam_t": root_offset[t].astype(np.float32)}] for t in range(len(rotations))]
     return {
         "frames": frames,
         "faces": faces,
