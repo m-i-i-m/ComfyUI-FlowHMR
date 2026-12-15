@@ -290,6 +290,9 @@ def _finger(rig_chain, motion_chain):
     return ((a, (a, b), f1, (f1, f2)), (b, (b, c), f2, (f2, f3)), (c, (c, tip), f3, (f2, f3)))
 
 
+# Only the arms and hands rest in different poses (MHR A-pose, SMPL-H T-pose); elsewhere both
+# rigs rest upright and differ only in joint placement, so those joints copy rotations as is.
+_REST_CORRECTED_ARMS = (75, 76, 39, 40)  # upper arms, forearms
 _MAP_BODY = (
     (1, (1, 37), 0, (0, 9)),                                   # pelvis
     (35, (35, 36), 3, (3, 6)), (36, (36, 37), 6, (6, 9)), (37, (37, 110), 9, (9, 12)),  # spine
@@ -309,6 +312,7 @@ _MAP_FINGERS = (
     *_finger((52, 53, 54, 55), (40, 41, 42)), *_finger((56, 57, 58, 59), (37, 38, 39)),
     *_finger((61, 62, 63, 64), (49, 50, 51)),
 )
+_FINGER_JOINTS = frozenset(j for j, *_ in _MAP_FINGERS)
 # Wrists: (rig wrist, SMPL-H wrist, rig finger bases, SMPL-H finger bases), aligned as a whole hand.
 _MAP_WRISTS = (
     (78, 20, (80, 84, 88, 92, 97), (28, 31, 25, 22, 34)),
@@ -345,8 +349,9 @@ def _quat_to_matrix(q):
 def _rest_alignment(parents, bind_pos, smplh_rest):
     """Per mapped rig joint: (SMPL-H joint, rotation taking the rig's rest bone onto SMPL-H's rest bone).
 
-    Corrections compose down each chain (a forearm starts from its upper arm's), so twist
-    stays consistent along a limb; wrists are aligned from all five finger bases at once.
+    Torso, neck, head, clavicles and legs take no correction. Arm corrections compose down
+    the chain (a forearm starts from its upper arm's), so twist stays consistent along a limb;
+    wrists are aligned from all five finger bases at once, and fingers start from their wrist.
     """
     entries = {j: (k, rf, mf) for j, rf, k, mf in _MAP_BODY + _MAP_FINGERS}
     wrists = {w: (k, rb, mb) for w, k, rb, mb in _MAP_WRISTS}
@@ -356,6 +361,9 @@ def _rest_alignment(parents, bind_pos, smplh_rest):
         while a >= 0 and a not in align:
             a = parents[a]
         base = align[a][1] if a >= 0 else np.eye(3)
+        if j in entries and j not in _REST_CORRECTED_ARMS and j not in _FINGER_JOINTS:
+            align[j] = (entries[j][0], np.eye(3))
+            continue
         if j in wrists:
             k, rig_bases, motion_bases = wrists[j]
             p = bind_pos[list(rig_bases)] - bind_pos[j]
