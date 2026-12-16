@@ -1,11 +1,14 @@
 """Node definitions (schema and wiring only; algorithms live in the domain modules)."""
 
+import os
+
+import numpy as np
 import torch
 from typing_extensions import override
 
 import comfy.utils
 import folder_paths
-from comfy_api.latest import ComfyExtension, io
+from comfy_api.latest import ComfyExtension, io, ui
 
 from .body_tokens import camera_track_from_geometry, extract, intrinsics, person_boxes, track_span
 from .mhr_map import map_pose_data
@@ -174,6 +177,37 @@ class BodyMotion_CameraFromDA3(io.ComfyNode):
         return io.NodeOutput(camera_track_from_geometry(da3_geometry))
 
 
+class BodyMotion_SaveCameraTrack(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="BodyMotion_SaveCameraTrack",
+            display_name="Save Camera Track",
+            category="image/motion capture",
+            description="Saves a camera track to the output folder as .npz: rotation (N, 3, 3) and "
+                        "translation (N, 3) world-to-camera with OpenCV camera axes, intrinsics (N, 3, 3) "
+                        "in source pixels, image_size (height, width).",
+            is_output_node=True,
+            inputs=[
+                CameraTrack.Input("camera_track"),
+                io.String.Input("filename_prefix", default="camera_track/camera_track"),
+            ],
+            outputs=[],
+        )
+
+    @classmethod
+    def execute(cls, camera_track, filename_prefix) -> io.NodeOutput:
+        folder, name, counter, subfolder, _ = folder_paths.get_save_image_path(
+            filename_prefix, folder_paths.get_output_directory())
+        file = f"{name}_{counter:05}_.npz"
+        np.savez(os.path.join(folder, file),
+                 rotation=camera_track["rotation"].float().numpy(),
+                 translation=camera_track["translation"].float().numpy(),
+                 intrinsics=camera_track["intrinsics"].float().numpy(),
+                 image_size=np.array(camera_track["image_size"], dtype=np.int64))
+        return io.NodeOutput(ui={"files": [ui.SavedResult(file, subfolder, io.FolderType.output)]})
+
+
 class BodyMotion_LoadSMPLH(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -249,7 +283,7 @@ class BodyMotion_ExchangeSAM3DBodyPoseData(io.ComfyNode):
 class BodyMotionExtension(ComfyExtension):
     @override
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
-        return [BodyMotion_Loader, BodyMotion_CameraFromDA3, BodyMotion_ExtractTokens, BodyMotion_Sample,
+        return [BodyMotion_Loader, BodyMotion_CameraFromDA3, BodyMotion_SaveCameraTrack, BodyMotion_ExtractTokens, BodyMotion_Sample,
                 BodyMotion_ExchangeSMPLHPoseData,
                 BodyMotion_ExchangeSAM3DBodyPoseData, BodyMotion_LoadSMPLH]
 

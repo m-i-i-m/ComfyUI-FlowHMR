@@ -8,7 +8,8 @@ The model generates SMPL-H motion (y-up, metres, 30 fps) in a gravity-level worl
 plausible motion, not a matchmove: camera rotation conditions it, but the result is not
 locked to the plate.
 
-# No Autodownload: This is a choice. Fetch them yourself or have an agent set it up.
+## No Autodownload: 
+Fetch them yourself or have an agent set it up.
 
 ## Node Pack: Body Motion
 
@@ -17,6 +18,7 @@ locked to the plate.
 | Load Body Motion Model | Loads `body_motion` / `body_motion_pretrain` weights |
 | Extract SAM3D Body Tokens | Per-frame SAM3D Body tokens for one tracked person |
 | DA3 Geometry to Camera Track | Camera from Depth Anything 3 multiview (Small or Base) |
+| Save Camera Track | Camera track as `.npz` in the output folder |
 | Sample Body Motion | Generates the motion from tokens (and optional camera track) |
 | Body Motion Exchange SMPL-H Pose Data | Motion as SMPL-H pose data |
 | Body Motion Exchange Sam3d Body Pose Data | Motion mapped onto SAM3D Body's MHR rig |
@@ -26,6 +28,10 @@ Pose data from the exchange nodes feeds native **Create 3D Animation File** (GLB
 saved with native **Save 3D Model**. Connect the exchange node's `fps` output to Create 3D
 Animation File's `fps` input. Its `camera_translation` option controls root motion:
 `absolute` for the world path, `centered` to start at the origin, `off` to stay in place.
+
+Save Camera Track writes `rotation` (N, 3, 3) and `translation` (N, 3) world-to-camera with
+OpenCV camera axes, `intrinsics` (N, 3, 3) in source pixels and `image_size` (height, width).
+Translation is in Depth Anything 3's own non-metric units.
 
 ## Workflow
 
