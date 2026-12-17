@@ -1,15 +1,15 @@
 {
   "id": "5013a3eb-9ae4-4345-84ab-755939c0be32",
   "revision": 0,
-  "last_node_id": 227,
-  "last_link_id": 489,
+  "last_node_id": 240,
+  "last_link_id": 501,
   "nodes": [
     {
       "id": 15,
       "type": "CLIPTextEncode",
       "pos": [
-        -1760,
-        5690.999999999999
+        -1368.5733537339058,
+        5619.133812005694
       ],
       "size": [
         400,
@@ -50,15 +50,15 @@
       "id": 18,
       "type": "SAM3_VideoTrack",
       "pos": [
-        -1330.1999999999998,
-        5630.999999999999
+        -900.2060252066123,
+        5559.133812005694
       ],
       "size": [
         280,
         240
       ],
       "flags": {},
-      "order": 29,
+      "order": 30,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -117,8 +117,8 @@
       "id": 14,
       "type": "CheckpointLoaderSimple",
       "pos": [
-        -2199.8,
-        5480.5
+        -1846.9406822611995,
+        5408.633812005695
       ],
       "size": [
         410,
@@ -182,7 +182,7 @@
         162
       ],
       "flags": {},
-      "order": 27,
+      "order": 28,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -280,8 +280,8 @@
         134
       ],
       "flags": {},
-      "order": 37,
-      "mode": 0,
+      "order": 38,
+      "mode": 4,
       "properties": {
         "cnr_id": "comfy-core",
         "ver": "0.33.0",
@@ -329,8 +329,8 @@
         198
       ],
       "flags": {},
-      "order": 32,
-      "mode": 0,
+      "order": 33,
+      "mode": 4,
       "properties": {
         "cnr_id": "comfy-core",
         "ver": "0.33.0",
@@ -345,7 +345,7 @@
         {
           "name": "image",
           "type": "IMAGE",
-          "link": 436
+          "link": 495
         }
       ],
       "outputs": [
@@ -353,7 +353,9 @@
           "name": "moge_geometry",
           "type": "MOGE_GEOMETRY",
           "links": [
-            271
+            271,
+            491,
+            492
           ]
         }
       ],
@@ -387,7 +389,7 @@
       ],
       "flags": {},
       "order": 2,
-      "mode": 0,
+      "mode": 4,
       "properties": {
         "cnr_id": "comfy-core",
         "ver": "0.33.0",
@@ -431,7 +433,7 @@
         294
       ],
       "flags": {},
-      "order": 46,
+      "order": 53,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -499,7 +501,7 @@
         142
       ],
       "flags": {},
-      "order": 36,
+      "order": 37,
       "mode": 4,
       "properties": {
         "cnr_id": "comfy-core",
@@ -547,7 +549,7 @@
         138
       ],
       "flags": {},
-      "order": 39,
+      "order": 45,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -621,8 +623,8 @@
       "id": 137,
       "type": "Note",
       "pos": [
-        -2199.8,
-        5650.5
+        -1846.9406822611995,
+        5670.432882005696
       ],
       "size": [
         410,
@@ -673,8 +675,8 @@
       "id": 142,
       "type": "MarkdownNote",
       "pos": [
-        -4430.889339716529,
-        5413.131360737455
+        -4508.804897891573,
+        5387.2585905162405
       ],
       "size": [
         650.683,
@@ -704,11 +706,11 @@
         6211.863490503
       ],
       "size": [
-        538.181818181818,
-        668
+        660.570571960449,
+        811.3354273544309
       ],
       "flags": {},
-      "order": 48,
+      "order": 55,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -720,22 +722,22 @@
           "hasCustomUp": false,
           "state": {
             "position": {
-              "x": 0.8237866480713831,
-              "y": 1.4454610105894137,
-              "z": -4.639359883029702
+              "x": 0.46598781926662514,
+              "y": 1.304353690589498,
+              "z": -2.1342313723568265
             },
             "target": {
-              "x": 0.18314957924775252,
-              "y": 0.770354996005802,
-              "z": -0.7174773490892254
+              "x": 0.15055662872732992,
+              "y": 1.3045090729567763,
+              "z": -0.7240949643228477
             },
             "zoom": 1,
             "cameraType": "perspective",
             "quaternion": {
-              "x": -0.0067964795978134864,
-              "y": 0.9931984631683787,
-              "z": 0.08376547131099302,
-              "w": 0.08058515025173292
+              "x": 0.000005904105344221897,
+              "y": 0.993952488932248,
+              "z": -0.00005344093359756507,
+              "w": 0.1098109596287989
             },
             "fov": 35,
             "aspect": 1,
@@ -749,7 +751,7 @@
             }
           }
         },
-        "Last Time Model File": "3d/ComfyUI_00030.glb",
+        "Last Time Model File": "3d/flow_hmr_SMPLH_00003.glb",
         "Last Time Model Folder": "output",
         "Light Config": {
           "intensity": 3,
@@ -834,13 +836,13 @@
         }
       ],
       "widgets_values": [
-        "3d/ComfyUI",
+        "3d/flow_hmr_SMPLH",
         "",
         1024,
         1024
       ],
       "widgets_values_named": {
-        "filename_prefix": "3d/ComfyUI",
+        "filename_prefix": "3d/flow_hmr_SMPLH",
         "viewport_state": "",
         "width": 1024,
         "height": 1024
@@ -890,7 +892,7 @@
         4988.1684885155455
       ],
       "size": [
-        408.5,
+        478.9086428611997,
         82
       ],
       "flags": {},
@@ -924,12 +926,12 @@
       "id": 146,
       "type": "VHS_LoadVideoPath",
       "pos": [
-        -3548.1570713441292,
+        -3520.565326234944,
         5640
       ],
       "size": [
         238.14453125,
-        518.14453125
+        286
       ],
       "flags": {},
       "order": 9,
@@ -980,7 +982,7 @@
         }
       ],
       "widgets_values": {
-        "video": "\"man_dance_pexels_2795748_512_sq__fps.30.mp4\"",
+        "video": "",
         "force_rate": 30,
         "custom_width": 0,
         "custom_height": 0,
@@ -992,9 +994,9 @@
           "hidden": false,
           "paused": false,
           "params": {
-            "filename": "\"man_dance_pexels_2795748_512_sq__fps.30.mp4\"",
+            "filename": "",
             "type": "path",
-            "format": "video/mp4\"",
+            "format": "video/",
             "force_rate": 30,
             "custom_width": 0,
             "custom_height": 0,
@@ -1005,7 +1007,7 @@
         }
       },
       "widgets_values_named": {
-        "video": "\"man_dance_pexels_2795748_512_sq__fps.30.mp4\"",
+        "video": "",
         "force_rate": 30,
         "custom_width": 0,
         "custom_height": 0,
@@ -1017,9 +1019,9 @@
           "hidden": false,
           "paused": false,
           "params": {
-            "filename": "\"man_dance_pexels_2795748_512_sq__fps.30.mp4\"",
+            "filename": "",
             "type": "path",
-            "format": "video/mp4\"",
+            "format": "video/",
             "force_rate": 30,
             "custom_width": 0,
             "custom_height": 0,
@@ -1125,7 +1127,7 @@
         174
       ],
       "flags": {},
-      "order": 30,
+      "order": 31,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -1181,17 +1183,19 @@
       "id": 151,
       "type": "BodyMotion_Loader",
       "pos": [
-        1124.954995305572,
-        4830.668068737336
+        1213.384747371688,
+        4711.595695272727
       ],
       "size": [
-        270,
-        58
+        427.43327088945324,
+        78
       ],
       "flags": {},
       "order": 10,
       "mode": 0,
       "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
         "Node name for S&R": "BodyMotion_Loader"
       },
       "inputs": [],
@@ -1200,7 +1204,7 @@
           "name": "model",
           "type": "BODY_MOTION_MODEL",
           "links": [
-            316
+            496
           ]
         }
       ],
@@ -1209,63 +1213,6 @@
       ],
       "widgets_values_named": {
         "model_name": "body_motion.safetensors"
-      },
-      "color": "#432",
-      "bgcolor": "#653"
-    },
-    {
-      "id": 152,
-      "type": "BodyMotion_Sample",
-      "pos": [
-        1124.954995305572,
-        4924.1684885155455
-      ],
-      "size": [
-        270,
-        146
-      ],
-      "flags": {},
-      "order": 41,
-      "mode": 0,
-      "properties": {
-        "Node name for S&R": "BodyMotion_Sample"
-      },
-      "inputs": [
-        {
-          "name": "model",
-          "type": "BODY_MOTION_MODEL",
-          "link": 316
-        },
-        {
-          "name": "tokens",
-          "type": "SAM3D_BODY_TOKENS",
-          "link": 486
-        },
-        {
-          "name": "camera_track",
-          "shape": 7,
-          "type": "CAMERA_TRACK",
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "name": "motion",
-          "type": "BODY_MOTION",
-          "links": [
-            484
-          ]
-        }
-      ],
-      "widgets_values": [
-        210450080151206,
-        "randomize",
-        20
-      ],
-      "widgets_values_named": {
-        "seed": 210450080151206,
-        "control_after_generate": "randomize",
-        "steps": 20
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -1282,7 +1229,7 @@
         174
       ],
       "flags": {},
-      "order": 28,
+      "order": 29,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -1375,7 +1322,7 @@
         60
       ],
       "flags": {},
-      "order": 42,
+      "order": 49,
       "mode": 0,
       "properties": {
         "Node name for S&R": "SetNode",
@@ -1419,7 +1366,7 @@
       ],
       "flags": {},
       "order": 12,
-      "mode": 0,
+      "mode": 4,
       "properties": {
         "Node name for S&R": "GetNode",
         "aux_id": "kijai/ComfyUI-KJNodes"
@@ -1430,7 +1377,8 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            435
+            435,
+            494
           ]
         }
       ],
@@ -1533,7 +1481,7 @@
         58
       ],
       "flags": {},
-      "order": 31,
+      "order": 32,
       "mode": 0,
       "properties": {
         "Node name for S&R": "SetNode",
@@ -1602,7 +1550,7 @@
       "id": 178,
       "type": "Reroute",
       "pos": [
-        -967.6220393999998,
+        -984.5613645223989,
         4988.1684885155455
       ],
       "size": [
@@ -1610,7 +1558,7 @@
         26
       ],
       "flags": {},
-      "order": 33,
+      "order": 34,
       "mode": 0,
       "properties": {
         "showOutputText": false,
@@ -1627,7 +1575,10 @@
         {
           "name": "",
           "type": "BOUNDING_BOX",
-          "links": null
+          "links": [
+            499,
+            501
+          ]
         }
       ]
     },
@@ -1635,15 +1586,15 @@
       "id": 179,
       "type": "Reroute",
       "pos": [
-        -369.2343811983468,
-        4962.9184885155455
+        379.8394591208525,
+        5559.133812005694
       ],
       "size": [
         75,
         26
       ],
       "flags": {},
-      "order": 35,
+      "order": 36,
       "mode": 0,
       "properties": {
         "showOutputText": false,
@@ -1661,7 +1612,7 @@
           "name": "",
           "type": "SAM3_TRACK_DATA",
           "links": [
-            450
+            500
           ]
         }
       ]
@@ -1678,9 +1629,11 @@
         26
       ],
       "flags": {},
-      "order": 34,
+      "order": 35,
       "mode": 0,
       "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
         "Node name for S&R": "BodyMotion_CameraFromDA3"
       },
       "inputs": [
@@ -1695,7 +1648,8 @@
           "name": "camera_track",
           "type": "CAMERA_TRACK",
           "links": [
-            453
+            453,
+            490
           ]
         }
       ]
@@ -1704,8 +1658,8 @@
       "id": 198,
       "type": "GetNode",
       "pos": [
-        -1342.4420393999999,
-        5489.9744082
+        -900.2060252066123,
+        5408.633812005695
       ],
       "size": [
         210,
@@ -1739,112 +1693,6 @@
       "bgcolor": "#3f5159"
     },
     {
-      "id": 199,
-      "type": "VHS_LoadVideoPath",
-      "pos": [
-        -3548.1570713441292,
-        6290.814509999999
-      ],
-      "size": [
-        238.14453125,
-        518.14453125
-      ],
-      "flags": {},
-      "order": 17,
-      "mode": 0,
-      "properties": {
-        "cnr_id": "comfyui-videohelpersuite",
-        "ver": "775ae691ecbab6a6d09a2c186f95d130cf8a10d3",
-        "Node name for S&R": "VHS_LoadVideoPath"
-      },
-      "inputs": [
-        {
-          "name": "meta_batch",
-          "shape": 7,
-          "type": "VHS_BatchManager",
-          "link": null
-        },
-        {
-          "name": "vae",
-          "shape": 7,
-          "type": "VAE",
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "name": "IMAGE",
-          "type": "IMAGE",
-          "links": []
-        },
-        {
-          "name": "frame_count",
-          "type": "INT",
-          "links": []
-        },
-        {
-          "name": "audio",
-          "type": "AUDIO",
-          "links": []
-        },
-        {
-          "name": "video_info",
-          "type": "VHS_VIDEOINFO",
-          "links": []
-        }
-      ],
-      "widgets_values": {
-        "video": "\"man_dance_pexels_2795748_1080_sq_25fps.mp4\"",
-        "force_rate": 30,
-        "custom_width": 0,
-        "custom_height": 0,
-        "frame_load_cap": 0,
-        "skip_first_frames": 0,
-        "select_every_nth": 1,
-        "format": "AnimateDiff",
-        "videopreview": {
-          "hidden": false,
-          "paused": false,
-          "params": {
-            "filename": "\"man_dance_pexels_2795748_1080_sq_25fps.mp4\"",
-            "type": "path",
-            "format": "video/mp4\"",
-            "force_rate": 30,
-            "custom_width": 0,
-            "custom_height": 0,
-            "frame_load_cap": 0,
-            "skip_first_frames": 0,
-            "select_every_nth": 1
-          }
-        }
-      },
-      "widgets_values_named": {
-        "video": "\"man_dance_pexels_2795748_1080_sq_25fps.mp4\"",
-        "force_rate": 30,
-        "custom_width": 0,
-        "custom_height": 0,
-        "frame_load_cap": 0,
-        "skip_first_frames": 0,
-        "select_every_nth": 1,
-        "format": "AnimateDiff",
-        "videopreview": {
-          "hidden": false,
-          "paused": false,
-          "params": {
-            "filename": "\"man_dance_pexels_2795748_1080_sq_25fps.mp4\"",
-            "type": "path",
-            "format": "video/mp4\"",
-            "force_rate": 30,
-            "custom_width": 0,
-            "custom_height": 0,
-            "frame_load_cap": 0,
-            "skip_first_frames": 0,
-            "select_every_nth": 1
-          }
-        }
-      }
-    },
-    {
       "id": 204,
       "type": "VHS_SelectImages",
       "pos": [
@@ -1857,7 +1705,7 @@
       ],
       "flags": {},
       "order": 26,
-      "mode": 0,
+      "mode": 4,
       "properties": {
         "cnr_id": "comfyui-videohelpersuite",
         "ver": "775ae691ecbab6a6d09a2c186f95d130cf8a10d3",
@@ -1874,9 +1722,7 @@
         {
           "name": "IMAGE",
           "type": "IMAGE",
-          "links": [
-            436
-          ]
+          "links": []
         }
       ],
       "widgets_values": {
@@ -1902,9 +1748,11 @@
         78
       ],
       "flags": {},
-      "order": 44,
+      "order": 51,
       "mode": 0,
       "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
         "Node name for S&R": "BodyMotion_ExchangeSMPLHPoseData"
       },
       "inputs": [
@@ -1947,9 +1795,11 @@
         206
       ],
       "flags": {},
-      "order": 38,
+      "order": 42,
       "mode": 0,
       "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
         "Node name for S&R": "BodyMotion_ExtractTokens"
       },
       "inputs": [
@@ -1967,13 +1817,13 @@
           "name": "track_data",
           "shape": 7,
           "type": "SAM3_TRACK_DATA",
-          "link": 450
+          "link": null
         },
         {
           "name": "bboxes",
           "shape": 7,
           "type": "BOUNDING_BOX",
-          "link": null
+          "link": 499
         },
         {
           "name": "camera_track",
@@ -1987,7 +1837,7 @@
           "name": "tokens",
           "type": "SAM3D_BODY_TOKENS",
           "links": [
-            486
+            497
           ]
         }
       ],
@@ -2006,7 +1856,7 @@
       "id": 213,
       "type": "BuildPoseFile",
       "pos": [
-        2940.751252046559,
+        2801.4927496716728,
         4995.818448071574
       ],
       "size": [
@@ -2014,7 +1864,7 @@
         294
       ],
       "flags": {},
-      "order": 47,
+      "order": 54,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -2090,7 +1940,7 @@
         58
       ],
       "flags": {},
-      "order": 18,
+      "order": 17,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -2119,7 +1969,7 @@
       "id": 215,
       "type": "Save3DAdvanced",
       "pos": [
-        3391.082011768207,
+        3470.942011768207,
         4995.818448071574
       ],
       "size": [
@@ -2127,7 +1977,7 @@
         668
       ],
       "flags": {},
-      "order": 49,
+      "order": 56,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -2139,22 +1989,22 @@
           "hasCustomUp": false,
           "state": {
             "position": {
-              "x": -0.31785440397964637,
-              "y": 2.387623100566374,
-              "z": -6.093651094926301
+              "x": 0.301449359167156,
+              "y": 1.3869815148225508,
+              "z": -1.4326827696358204
             },
             "target": {
-              "x": 0.18890843619155084,
-              "y": 1.0811264387523054,
-              "z": -1.0949172740459194
+              "x": 0.26924617393312494,
+              "y": 1.3559064748977367,
+              "z": -1.039027754472819
             },
             "zoom": 1,
             "cameraType": "perspective",
             "quaternion": {
-              "x": 0.00640563037461064,
-              "y": 0.9906556835988191,
-              "z": 0.12669477798662906,
-              "w": -0.05008710097199882
+              "x": -0.0016013224338527307,
+              "y": 0.9983974696229543,
+              "z": 0.03921484630534299,
+              "w": 0.04076915802654078
             },
             "fov": 35,
             "aspect": 1,
@@ -2168,7 +2018,7 @@
             }
           }
         },
-        "Last Time Model File": "3d/ComfyUI_00029.glb",
+        "Last Time Model File": "3d/flow_hmr_Sam3d_Body_00006.glb",
         "Last Time Model Folder": "output",
         "Light Config": {
           "intensity": 3,
@@ -2253,13 +2103,13 @@
         }
       ],
       "widgets_values": [
-        "3d/ComfyUI",
+        "3d/flow_hmr_Sam3d_Body",
         "",
         1024,
         1024
       ],
       "widgets_values_named": {
-        "filename_prefix": "3d/ComfyUI",
+        "filename_prefix": "3d/flow_hmr_Sam3d_Body",
         "viewport_state": "",
         "width": 1024,
         "height": 1024
@@ -2273,13 +2123,15 @@
         5132.014281951265
       ],
       "size": [
-        411.8443359375,
-        78
+        401.4383359375,
+        126
       ],
       "flags": {},
-      "order": 45,
+      "order": 52,
       "mode": 0,
       "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
         "Node name for S&R": "BodyMotion_ExchangeSAM3DBodyPoseData"
       },
       "inputs": [
@@ -2309,22 +2161,32 @@
             474
           ]
         }
-      ]
+      ],
+      "widgets_values": [
+        true,
+        "none",
+        true
+      ],
+      "widgets_values_named": {
+        "fingers": true,
+        "body_model": "none",
+        "sam3d_body_estimation": true
+      }
     },
     {
       "id": 220,
       "type": "Reroute",
       "pos": [
-        -861.3630500000007,
-        6396.906213890454
+        -900.2060252066123,
+        6428.906213890454
       ],
       "size": [
         75,
         26
       ],
       "flags": {},
-      "order": 40,
-      "mode": 0,
+      "order": 46,
+      "mode": 4,
       "properties": {
         "showOutputText": false,
         "horizontal": false
@@ -2356,7 +2218,7 @@
         198
       ],
       "flags": {},
-      "order": 19,
+      "order": 18,
       "mode": 0,
       "properties": {},
       "inputs": [],
@@ -2382,7 +2244,7 @@
         198
       ],
       "flags": {},
-      "order": 20,
+      "order": 19,
       "mode": 0,
       "properties": {},
       "inputs": [],
@@ -2400,15 +2262,15 @@
       "id": 223,
       "type": "Reroute",
       "pos": [
-        1777.8053361842024,
-        5152.014281951265
+        1830.787017043267,
+        4902.9184885155455
       ],
       "size": [
         75,
         26
       ],
       "flags": {},
-      "order": 43,
+      "order": 50,
       "mode": 0,
       "properties": {
         "showOutputText": false,
@@ -2418,7 +2280,7 @@
         {
           "name": "",
           "type": "*",
-          "link": 484
+          "link": 498
         }
       ],
       "outputs": [
@@ -2436,15 +2298,15 @@
       "id": 224,
       "type": "MarkdownNote",
       "pos": [
-        2325.5136140498657,
-        4690.315856515546
+        2313.7444479607366,
+        4692.977856515547
       ],
       "size": [
         496.71236176024377,
         198
       ],
       "flags": {},
-      "order": 21,
+      "order": 20,
       "mode": 0,
       "properties": {},
       "inputs": [],
@@ -2470,7 +2332,7 @@
         240
       ],
       "flags": {},
-      "order": 22,
+      "order": 21,
       "mode": 0,
       "properties": {},
       "inputs": [],
@@ -2497,7 +2359,7 @@
         688.4633232012638
       ],
       "flags": {},
-      "order": 23,
+      "order": 22,
       "mode": 0,
       "properties": {},
       "inputs": [],
@@ -2508,6 +2370,414 @@
       ],
       "widgets_values_named": {
         "text": "**Input Asset**\n\n## Example Model Storage Location or update your extra path yml file\n## You do not need SMPLH if only testing with Sam3d Body\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 checkpoints/\n│   │   └── sam3.1_multiplex_fp16.safetensors\n│   ├── 📂 motion_capture/\n│   │   └── body_motion.safetensors\n│   │   └── body_motion_bf16.safetensors\n│   │   └── body_motion_pretrain.safetensors\n│   │   └── body_motion_pretrain_bf16.safetensors\n│   └── 📂 body_models/\n│       └── smplh/SMPLH_FEMALE.npz\n│       └── smplh/SMPLH_MALE.npz\n│       └── smplh/SMPLH_NEUTRAL.npz\n```\n"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 228,
+      "type": "BodyMotion_SaveCameraTrack",
+      "pos": [
+        51.94855468750029,
+        5105.137060823153
+      ],
+      "size": [
+        380.44327206400254,
+        82.77233327268027
+      ],
+      "flags": {},
+      "order": 43,
+      "mode": 0,
+      "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
+        "Node name for S&R": "BodyMotion_SaveCameraTrack"
+      },
+      "inputs": [
+        {
+          "name": "camera_track",
+          "type": "CAMERA_TRACK",
+          "link": 490
+        }
+      ],
+      "outputs": [],
+      "widgets_values": [
+        "camera_track/camera_track"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "camera_track/camera_track"
+      }
+    },
+    {
+      "id": 230,
+      "type": "MoGeRender",
+      "pos": [
+        -1279.0370149357716,
+        6593.290744695848
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 39,
+      "mode": 4,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.49.0",
+        "Node name for S&R": "MoGeRender"
+      },
+      "inputs": [
+        {
+          "name": "moge_geometry",
+          "type": "MOGE_GEOMETRY",
+          "link": 491
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "depth"
+      ],
+      "widgets_values_named": {
+        "output": "depth"
+      }
+    },
+    {
+      "id": 231,
+      "type": "MoGePointMapToMesh",
+      "pos": [
+        -1070.4605500920225,
+        6179.6907446958485
+      ],
+      "size": [
+        323.6470703125,
+        130
+      ],
+      "flags": {},
+      "order": 40,
+      "mode": 4,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.49.0",
+        "Node name for S&R": "MoGePointMapToMesh"
+      },
+      "inputs": [
+        {
+          "name": "moge_geometry",
+          "type": "MOGE_GEOMETRY",
+          "link": 492
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MESH",
+          "type": "MESH",
+          "links": [
+            493
+          ]
+        }
+      ],
+      "widgets_values": [
+        0,
+        1,
+        0.04,
+        true
+      ],
+      "widgets_values_named": {
+        "batch_index": 0,
+        "decimation": 1,
+        "discontinuity_threshold": 0.04,
+        "texture": true
+      }
+    },
+    {
+      "id": 232,
+      "type": "SaveGLB",
+      "pos": [
+        -641.1370149357717,
+        6179.6907446958485
+      ],
+      "size": [
+        591.3999877929688,
+        674.2999755859374
+      ],
+      "flags": {},
+      "order": 47,
+      "mode": 4,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.49.0",
+        "Node name for S&R": "SaveGLB",
+        "Last Time Model File": "3d/ComfyUI_00004_.glb",
+        "Last Time Model Folder": "output",
+        "Camera Config": {
+          "cameraType": "perspective",
+          "fov": 35,
+          "hasCustomUp": false,
+          "state": {
+            "position": {
+              "x": 0.31577758609215656,
+              "y": 1.0682253824822205,
+              "z": 5.636095440667501
+            },
+            "target": {
+              "x": -0.43758967626864986,
+              "y": 0.9418299203768029,
+              "z": -5.395801945727791
+            },
+            "zoom": 1,
+            "cameraType": "perspective",
+            "quaternion": {
+              "x": -0.005711724458173896,
+              "y": 0.03408486351366315,
+              "z": 0.00019479972160203393,
+              "w": 0.9994026017256695
+            },
+            "fov": 35,
+            "aspect": 1.0903846153846153,
+            "near": 0.01,
+            "far": 10000,
+            "frustum": {
+              "left": -5,
+              "right": 5,
+              "top": 5,
+              "bottom": -5
+            }
+          }
+        },
+        "Light Config": {
+          "intensity": 3,
+          "hdri": {
+            "enabled": false,
+            "hdriPath": "",
+            "showAsBackground": false,
+            "intensity": 1
+          }
+        },
+        "Scene Config": {
+          "showGrid": true,
+          "backgroundColor": "#282828",
+          "backgroundImage": "",
+          "backgroundRenderMode": "tiled",
+          "models": []
+        }
+      },
+      "inputs": [
+        {
+          "name": "mesh",
+          "type": "MESH,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_OBJ,FILE_3D_FBX,FILE_3D_STL,FILE_3D_USDZ,FILE_3D_PLY,FILE_3D_SPLAT,FILE_3D_SPZ,FILE_3D_KSPLAT,FILE_3D_SPLAT_ANY,FILE_3D_POINT_CLOUD_ANY,FILE_3D",
+          "link": 493
+        }
+      ],
+      "outputs": [],
+      "widgets_values": [
+        "3d/ComfyUI",
+        ""
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "3d/ComfyUI",
+        "image": ""
+      }
+    },
+    {
+      "id": 233,
+      "type": "VHS_SelectImages",
+      "pos": [
+        -1589.3333945312506,
+        6025.599135495846
+      ],
+      "size": [
+        212.5712890625,
+        106
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 4,
+      "properties": {
+        "cnr_id": "comfyui-videohelpersuite",
+        "ver": "775ae691ecbab6a6d09a2c186f95d130cf8a10d3",
+        "Node name for S&R": "VHS_SelectImages"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 494
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            495
+          ]
+        }
+      ],
+      "widgets_values": {
+        "indexes": "-1",
+        "err_if_missing": true,
+        "err_if_empty": true
+      },
+      "widgets_values_named": {
+        "indexes": "-1",
+        "err_if_missing": true,
+        "err_if_empty": true
+      }
+    },
+    {
+      "id": 234,
+      "type": "BodyMotion_Sample",
+      "pos": [
+        1224.6813577163446,
+        4902.9184885155455
+      ],
+      "size": [
+        289.9664062500002,
+        194.00000000000006
+      ],
+      "flags": {},
+      "order": 48,
+      "mode": 0,
+      "properties": {
+        "aux_id": "m-i-i-m/ComfyUI-FlowHMR",
+        "ver": "beaba63d59fd7acc9694721e432ac9af92f1b666",
+        "Node name for S&R": "BodyMotion_Sample"
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "type": "BODY_MOTION_MODEL",
+          "link": 496
+        },
+        {
+          "name": "tokens",
+          "type": "SAM3D_BODY_TOKENS",
+          "link": 497
+        },
+        {
+          "name": "camera_track",
+          "shape": 7,
+          "type": "CAMERA_TRACK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "motion",
+          "type": "BODY_MOTION",
+          "links": [
+            498
+          ]
+        }
+      ],
+      "widgets_values": [
+        712025729092967,
+        "randomize",
+        20
+      ],
+      "widgets_values_named": {
+        "seed": 712025729092967,
+        "control_after_generate": "randomize",
+        "steps": 20
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 238,
+      "type": "Reroute",
+      "pos": [
+        483.05810396439165,
+        4971.9184885155455
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 44,
+      "mode": 0,
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false
+      },
+      "inputs": [
+        {
+          "name": "",
+          "type": "*",
+          "link": 500
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "SAM3_TRACK_DATA",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": 239,
+      "type": "Reroute",
+      "pos": [
+        -89.12427603560829,
+        4988.1684885155455
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 41,
+      "mode": 0,
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false
+      },
+      "inputs": [
+        {
+          "name": "",
+          "type": "*",
+          "link": 501
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "BOUNDING_BOX",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": 240,
+      "type": "MarkdownNote",
+      "pos": [
+        168.98327824073064,
+        5368.633812005695
+      ],
+      "size": [
+        496.71236176024377,
+        110
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "<H3> If the plate/video only has 1 person, Sam3 Masking might be a waste of compute..."
+      ],
+      "widgets_values_named": {
+        "text": "<H3> If the plate/video only has 1 person, Sam3 Masking might be a waste of compute..."
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -2585,14 +2855,6 @@
       125,
       0,
       "VIDEO"
-    ],
-    [
-      316,
-      151,
-      0,
-      152,
-      0,
-      "BODY_MOTION_MODEL"
     ],
     [
       335,
@@ -2683,28 +2945,12 @@
       "IMAGE"
     ],
     [
-      436,
-      204,
-      0,
-      114,
-      1,
-      "IMAGE"
-    ],
-    [
       448,
       163,
       0,
       208,
       1,
       "IMAGE"
-    ],
-    [
-      450,
-      179,
-      0,
-      208,
-      2,
-      "SAM3_TRACK_DATA"
     ],
     [
       453,
@@ -2723,6 +2969,102 @@
       "FILE_3D"
     ],
     [
+      478,
+      126,
+      0,
+      220,
+      0,
+      "FLOAT"
+    ],
+    [
+      482,
+      223,
+      0,
+      205,
+      0,
+      "BODY_MOTION"
+    ],
+    [
+      488,
+      119,
+      0,
+      208,
+      0,
+      "SAM3D_BODY_MODEL"
+    ],
+    [
+      490,
+      191,
+      0,
+      228,
+      0,
+      "CAMERA_TRACK"
+    ],
+    [
+      491,
+      114,
+      0,
+      230,
+      0,
+      "MOGE_GEOMETRY"
+    ],
+    [
+      492,
+      114,
+      0,
+      231,
+      0,
+      "MOGE_GEOMETRY"
+    ],
+    [
+      493,
+      231,
+      0,
+      232,
+      0,
+      "MESH"
+    ],
+    [
+      494,
+      161,
+      0,
+      233,
+      0,
+      "IMAGE"
+    ],
+    [
+      495,
+      233,
+      0,
+      114,
+      1,
+      "IMAGE"
+    ],
+    [
+      496,
+      151,
+      0,
+      234,
+      0,
+      "BODY_MOTION_MODEL"
+    ],
+    [
+      497,
+      208,
+      0,
+      234,
+      1,
+      "SAM3D_BODY_TOKENS"
+    ],
+    [
+      498,
+      234,
+      0,
+      223,
+      0,
+      "BODY_MOTION"
+    ],
+    [
       471,
       214,
       0,
@@ -2731,12 +3073,12 @@
       "SAM3D_BODY_MODEL"
     ],
     [
-      478,
-      126,
+      483,
+      223,
       0,
-      220,
-      0,
-      "FLOAT"
+      218,
+      1,
+      "BODY_MOTION"
     ],
     [
       322,
@@ -2755,44 +3097,28 @@
       "IMAGE"
     ],
     [
-      482,
-      223,
-      0,
-      205,
-      0,
-      "BODY_MOTION"
-    ],
-    [
-      483,
-      223,
-      0,
-      218,
-      1,
-      "BODY_MOTION"
-    ],
-    [
-      484,
-      152,
-      0,
-      223,
-      0,
-      "BODY_MOTION"
-    ],
-    [
-      486,
-      208,
-      0,
-      152,
-      1,
-      "SAM3D_BODY_TOKENS"
-    ],
-    [
-      488,
-      119,
+      499,
+      178,
       0,
       208,
+      3,
+      "BOUNDING_BOX"
+    ],
+    [
+      500,
+      179,
       0,
-      "SAM3D_BODY_MODEL"
+      238,
+      0,
+      "SAM3_TRACK_DATA"
+    ],
+    [
+      501,
+      178,
+      0,
+      239,
+      0,
+      "BOUNDING_BOX"
     ],
     [
       440,
@@ -2843,8 +3169,8 @@
       "id": 2,
       "title": "Multiple People Detection (Optional)",
       "bounding": [
-        -2209.8,
-        5410.5,
+        -1856.9406822611995,
+        5338.633812005695,
         1317.1779606000005,
         616.5
       ],
@@ -2912,13 +3238,13 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.6209213230591568,
+      "scale": 0.26333125430607984,
       "offset": [
-        2154.0762217704387,
-        -3762.7946180402737
+        2051.555242192015,
+        -4145.579270775158
       ]
     },
-    "frontendVersion": "1.61.21",
+    "frontendVersion": "1.62.3",
     "VHS_latentpreview": true,
     "VHS_latentpreviewrate": 8,
     "VHS_MetadataImage": true,
@@ -2931,6 +3257,6 @@
   },
   "version": 0.4,
   "seed_widgets": {
-    "152": 0
+    "234": 0
   }
 }
