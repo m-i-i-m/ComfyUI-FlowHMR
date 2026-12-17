@@ -148,8 +148,10 @@ def track_span(camera_track, frame_start, frames, height, width):
 
 @torch.no_grad()
 def extract(sam3d_patcher, image, frame_start, boxes, cam_int, batch_size):
-    """Tokens (T, 3 * decoder_width) float32 CPU for frames frame_start .. frame_start + T - 1.
-    cam_int is (1, 3, 3) intrinsics, or None for SAM3D's diagonal-focal default."""
+    """Tokens (T, 3 * decoder_width) float32 CPU for frames frame_start .. frame_start + T - 1,
+    and the person's body estimate from the same passes: the median over frames of SAM3D's
+    shape_params and scale_params. cam_int is (1, 3, 3) intrinsics, or None for SAM3D's
+    diagonal-focal default."""
     body_tap, hand_tap = _DecoderTap(), _DecoderTap()
     patcher = sam3d_patcher.clone()
     patcher.add_object_patch("decoder.forward", body_tap.wrap(patcher.get_model_object("decoder.forward")))
@@ -161,7 +163,7 @@ def extract(sam3d_patcher, image, frame_start, boxes, cam_int, batch_size):
     comfy.model_management.load_models_gpu(
         [patcher], memory_required=inner.memory_used_forward(chunk, True))
 
-    tokens = []
+    tokens, shapes, scales = [], [], []
     progress = comfy.utils.ProgressBar(frames)
     for lo in range(0, frames, chunk):
         comfy.model_management.throw_exception_if_processing_interrupted()
@@ -170,8 +172,8 @@ def extract(sam3d_patcher, image, frame_start, boxes, cam_int, batch_size):
         per_frame_boxes = [boxes[f][None] for f in range(lo, hi)]
         body_tap.calls, hand_tap.calls = [], []
         try:
-            run_batched_single_chunk(inner, crops, per_frame_boxes, None, inner.image_size, "full", 1,
-                                                 cam_int=cam_int)
+            people = run_batched_single_chunk(inner, crops, per_frame_boxes, None, inner.image_size, "full", 1,
+                                              cam_int=cam_int)
             body_calls, hand_calls = body_tap.calls, hand_tap.calls
         finally:
             body_tap.calls, hand_tap.calls = None, None
@@ -181,5 +183,9 @@ def extract(sam3d_patcher, image, frame_start, boxes, cam_int, batch_size):
         if not body_calls or not hand_calls or hand_calls[0].shape[0] != 2 * n or body_calls[0].shape[0] != n:
             raise RuntimeError("SAM3D Body did not produce the expected body and hand decoder passes")
         tokens.append(torch.cat((body_calls[0], hand_calls[0][:n], hand_calls[0][n:]), dim=-1).cpu())
+        shapes += [torch.as_tensor(p[0]["shape_params"]).float().cpu() for p in people]
+        scales += [torch.as_tensor(p[0]["scale_params"]).float().cpu() for p in people]
         progress.update(n)
-    return torch.cat(tokens)
+    body = {"shape_params": torch.stack(shapes).median(0).values,
+            "scale_params": torch.stack(scales).median(0).values}
+    return torch.cat(tokens), body

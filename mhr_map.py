@@ -6,9 +6,11 @@ no camera and no fit: the body stays in the motion's own world (y-up, metres).
 """
 
 import numpy as np
+import torch
 
 import comfy.model_management
-from comfy_extras.sam3d_body.export.glb_shared import bind_skel_state, extract_rig_static, zero_pose_rest_verts
+from comfy_extras.sam3d_body.export.glb_shared import (bind_skel_state, extract_rig_static, global_skel_state_per_frame,
+                                                       zero_pose_rest_verts)
 from comfy_extras.sam3d_body.utils import compute_canonical_colors, compute_hand_vert_mask
 
 from .smplh_rig import SMPLH_PARENTS, global_rotations
@@ -33,7 +35,7 @@ def _finger(rig_chain, motion_chain):
 
 # Only the arms and hands rest in different poses (MHR A-pose, SMPL-H T-pose); elsewhere both
 # rigs rest upright and differ only in joint placement, so those joints copy rotations as is.
-_REST_CORRECTED_ARMS = (75, 76, 39, 40)  # upper arms, forearms
+_REST_CORRECTED_ARMS = (74, 75, 76, 38, 39, 40)  # clavicles, upper arms, forearms
 _MAP_BODY = (
     (1, (1, 37), 0, (0, 9)),                                   # pelvis
     (35, (35, 36), 3, (3, 6)), (36, (36, 37), 6, (6, 9)), (37, (37, 110), 9, (9, 12)),  # spine
@@ -90,8 +92,8 @@ def _quat_to_matrix(q):
 def _rest_alignment(parents, bind_pos, smplh_rest):
     """Per mapped rig joint: (SMPL-H joint, rotation taking the rig's rest bone onto SMPL-H's rest bone).
 
-    Torso, neck, head, clavicles and legs take no correction. Arm corrections compose down
-    the chain (a forearm starts from its upper arm's), so twist stays consistent along a limb;
+    Torso, neck, head and legs take no correction. Arm corrections compose down the chain
+    from the clavicle (a forearm starts from its upper arm's), so twist stays consistent along a limb;
     wrists are aligned from all five finger bases at once, and fingers start from their wrist.
     """
     entries = {j: (k, rf, mf) for j, rf, k, mf in _MAP_BODY + _MAP_FINGERS}
@@ -138,20 +140,47 @@ def _motion_rest_pose(world_rot, joints):
     return rest
 
 
-def map_pose_data(sam3d_patcher, motion):
-    """MHR_POSE_DATA for body motion by direct joint mapping, in the motion's world (y-up, metres)."""
+def _scaled_rest(head, shape, scale):
+    """Zero-pose rig with this shape and scale: bind skel state (J, 8) in cm and the lowest
+    rest vertex height in metres."""
+    rig = head.mhr
+    device, dtype = head.scale_mean.device, head.scale_mean.dtype
+    scales = head.scale_mean + torch.from_numpy(scale).to(device, dtype) @ head.scale_comps
+    model_params = torch.zeros(1, 204, device=device, dtype=dtype)
+    model_params[0, -scales.shape[0]:] = scales
+    verts, skel = rig(torch.from_numpy(shape)[None].to(device, dtype), model_params,
+                      torch.zeros(1, head.num_face_comps, device=device, dtype=dtype), apply_correctives=False)
+    return skel[0].double().cpu().numpy(), float(verts[0, :, 1].min()) / 100.0
+
+
+def map_pose_data(sam3d_patcher, motion, body_estimate=False, fingers=True):
+    """MHR_POSE_DATA for body motion by direct joint mapping, in the motion's world (y-up, metres).
+
+    body_estimate gives the rig the motion's body_estimate (SAM3D Body's median shape and scale
+    for the person) instead of the average body. With fingers off, the fingers keep the
+    rig's rest pose and move rigidly with the wrist.
+    """
     comfy.model_management.load_models_gpu([sam3d_patcher])
     inner = sam3d_patcher.model
     head = inner.head_pose
     parents = extract_rig_static(sam3d_patcher)["parents"].astype(np.int64)
-    bind = bind_skel_state(sam3d_patcher).astype(np.float64)
+    if not body_estimate:
+        bind = bind_skel_state(sam3d_patcher).astype(np.float64)
+        shape = np.zeros(head.mhr.NUM_IDENTITY, dtype=np.float32)
+        rig_floor = zero_pose_rest_verts(sam3d_patcher, shape)[:, 1].min()
+    else:
+        estimate = motion["body_estimate"]
+        shape = estimate["shape_params"].numpy().astype(np.float32)
+        scale = estimate["scale_params"].numpy().astype(np.float32)
+        bind, rig_floor = _scaled_rest(head, shape, scale)
     bind_pos, bind_rot = bind[:, :3] * 0.01, _quat_to_matrix(bind[:, 3:7])
-    shape = np.zeros(head.mhr.NUM_IDENTITY, dtype=np.float32)
-    rig_floor = zero_pose_rest_verts(sam3d_patcher, shape)[:, 1].min()
 
     world_rot = global_rotations(SMPLH_PARENTS, motion["rotations"].double().numpy())
     motion_joints = motion["joint_positions"].double().numpy()
-    align = _rest_alignment(parents, bind_pos, _motion_rest_pose(world_rot, motion_joints))
+    motion_rest = _motion_rest_pose(world_rot, motion_joints)
+    align = _rest_alignment(parents, bind_pos, motion_rest)
+    if not fingers:
+        align = {j: v for j, v in align.items() if j not in _FINGER_JOINTS}
 
     frames, joints = world_rot.shape[0], len(parents)
     delta = np.empty((frames, joints, 3, 3))  # world rotation of each rig joint away from its rest

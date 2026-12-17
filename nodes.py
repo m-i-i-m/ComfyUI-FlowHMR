@@ -20,13 +20,15 @@ MODEL_FOLDER = "motion_capture"
 BODY_MODEL_FOLDER = "body_models"
 
 # Payload contracts (plain dicts of CPU float32 tensors):
-#   SAM3D_BODY_TOKENS: tokens (T, token_width); frame_start (int); image_size (H, W).
+#   SAM3D_BODY_TOKENS: tokens (T, token_width); frame_start (int); image_size (H, W);
+#     body_estimate: SAM3D's median shape_params (45,) and scale_params (28,) for the person.
 #   CAMERA_TRACK: per clip frame, rotation (N, 3, 3) and translation (N, 3) world-to-camera
 #     with OpenCV camera axes (translation in the source's units); intrinsics (N, 3, 3) in
 #     source-frame pixels; image_size (H, W).
 #   BODY_MOTION: rotations (T, 52, 3, 3) local joint rotations; joint_positions (T, 52, 3)
 #     world (joint 0 is the pelvis); root_path (T, 3) smoothed ground-plane root with height;
-#     shape (16,); foot_contacts (T, 4); fps (float); frame_start (int). World is y-up, metres.
+#     shape (16,); foot_contacts (T, 4); fps (float); frame_start (int); body_estimate (from
+#     the tokens). World is y-up, metres.
 BodyMotionModel = io.Custom("BODY_MOTION_MODEL")
 BodyTokens = io.Custom("SAM3D_BODY_TOKENS")
 BodyMotion = io.Custom("BODY_MOTION")
@@ -113,11 +115,12 @@ class BodyMotion_ExtractTokens(io.ComfyNode):
         else:
             k = intrinsics(height, width, fov)
             cam_int = k[None] if fov > 0 else None
-        tokens = extract(sam3d_body_model, image, frame_start, boxes, cam_int, batch_size)
+        tokens, body = extract(sam3d_body_model, image, frame_start, boxes, cam_int, batch_size)
         return io.NodeOutput({
             "tokens": tokens,
             "frame_start": frame_start,
             "image_size": (height, width),
+            "body_estimate": body,
         })
 
 
@@ -152,6 +155,7 @@ class BodyMotion_Sample(io.ComfyNode):
         motion = sample(model, body_tokens, rotation, seed, steps)
         motion["fps"] = float(FRAME_RATE)
         motion["frame_start"] = int(tokens["frame_start"])
+        motion["body_estimate"] = tokens["body_estimate"]
         return io.NodeOutput(motion)
 
 
@@ -271,13 +275,23 @@ class BodyMotion_ExchangeSAM3DBodyPoseData(io.ComfyNode):
             description="Maps sampled body motion straight onto SAM3D Body's MHR rig, joint by joint, in the "
                         "motion's own world (no camera, no fit). For Create 3D Animation File; root motion "
                         "follows its camera_translation option.",
-            inputs=[SAM3DBodyModel.Input("sam3d_body_model"), BodyMotion.Input("motion")],
+            inputs=[
+                SAM3DBodyModel.Input("sam3d_body_model"),
+                BodyMotion.Input("motion"),
+                io.Boolean.Input("fingers", default=True,
+                                 tooltip="Off: the fingers keep the rig's rest pose and follow the wrist."),
+                io.Boolean.Input("sam3d_body_estimation", display_name="Sam3d Body Estimation", default=False,
+                                 advanced=True,
+                                 tooltip="Test: give the rig the person's body as SAM3D Body estimated it during "
+                                         "token extraction (median over frames) instead of the average body."),
+            ],
             outputs=[MHRPoseData.Output(display_name="mhr_pose_data"), io.Float.Output(display_name="fps")],
         )
 
     @classmethod
-    def execute(cls, sam3d_body_model, motion) -> io.NodeOutput:
-        return io.NodeOutput(map_pose_data(sam3d_body_model, motion), motion["fps"])
+    def execute(cls, sam3d_body_model, motion, fingers=True, sam3d_body_estimation=False) -> io.NodeOutput:
+        data = map_pose_data(sam3d_body_model, motion, sam3d_body_estimation, fingers)
+        return io.NodeOutput(data, motion["fps"])
 
 
 class BodyMotionExtension(ComfyExtension):
