@@ -14,7 +14,7 @@ from .body_tokens import camera_track_from_geometry, extract, intrinsics, person
 from .mhr_map import map_pose_data
 from .motion_network import FRAME_RATE, load_body_motion
 from .motion_sampling import sample
-from .smplh_rig import axis_angle_to_matrix, load_body_model, load_motion, pose_data, trans_from_pelvis
+from .smplh_rig import axis_angle_to_matrix, load_body_model, load_motion, pose_data, rest_shape, trans_from_pelvis
 
 MODEL_FOLDER = "motion_capture"
 BODY_MODEL_FOLDER = "body_models"
@@ -280,6 +280,11 @@ class BodyMotion_ExchangeSAM3DBodyPoseData(io.ComfyNode):
                 BodyMotion.Input("motion"),
                 io.Boolean.Input("fingers", default=True,
                                  tooltip="Off: the fingers keep the rig's rest pose and follow the wrist."),
+                io.Combo.Input("body_model", default="none",
+                               options=["none"] + [f for f in folder_paths.get_filename_list(BODY_MODEL_FOLDER)
+                                                   if f.lower().endswith(".npz")],
+                               tooltip="Optional SMPL-H model .npz for the exact rest hands. Without it the "
+                                       "rest hands are recovered from the motion, which leaves the fingers off."),
                 io.Boolean.Input("sam3d_body_estimation", display_name="Sam3d Body Estimation", default=False,
                                  advanced=True,
                                  tooltip="Test: give the rig the person's body as SAM3D Body estimated it during "
@@ -289,8 +294,13 @@ class BodyMotion_ExchangeSAM3DBodyPoseData(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, sam3d_body_model, motion, fingers=True, sam3d_body_estimation=False) -> io.NodeOutput:
-        data = map_pose_data(sam3d_body_model, motion, sam3d_body_estimation, fingers)
+    def execute(cls, sam3d_body_model, motion, fingers=True, body_model="none",
+                sam3d_body_estimation=False) -> io.NodeOutput:
+        hand_rest = None
+        if body_model != "none":
+            model = load_body_model(folder_paths.get_full_path_or_raise(BODY_MODEL_FOLDER, body_model))
+            _, hand_rest = rest_shape(model, motion["shape"].double().numpy())
+        data = map_pose_data(sam3d_body_model, motion, sam3d_body_estimation, fingers, hand_rest)
         return io.NodeOutput(data, motion["fps"])
 
 

@@ -37,6 +37,9 @@ def load_body_model(path):
     with np.load(path, allow_pickle=False) as data:
         model = {k: data[k] for k in ("v_template", "shapedirs", "J_regressor", "kintree_table", "weights", "f")}
     joints = model["J_regressor"].shape[0]
+    if joints != len(SMPLH_PARENTS):
+        raise ValueError(f"body model has {joints} joints; an SMPL-H model has {len(SMPLH_PARENTS)} "
+                         "(SMPL and SMPL-X models are not supported)")
     parents = model["kintree_table"][0].astype(np.int64)
     parents[(parents < 0) | (parents >= joints)] = -1
     model["parents"] = parents

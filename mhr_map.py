@@ -153,12 +153,23 @@ def _scaled_rest(head, shape, scale):
     return skel[0].double().cpu().numpy(), float(verts[0, :, 1].min()) / 100.0
 
 
-def map_pose_data(sam3d_patcher, motion, body_estimate=False, fingers=True):
+def _with_hand_rest(motion_rest, hand_rest):
+    """motion_rest with each hand replaced by hand_rest's, placed at the motion's own wrist."""
+    rest = motion_rest.copy()
+    for wrist, first in ((20, 22), (21, 37)):
+        hand = list(range(first, first + 15))
+        rest[hand] = rest[wrist] + hand_rest[hand] - hand_rest[wrist]
+    return rest
+
+
+def map_pose_data(sam3d_patcher, motion, body_estimate=False, fingers=True, hand_rest=None):
     """MHR_POSE_DATA for body motion by direct joint mapping, in the motion's world (y-up, metres).
 
     body_estimate gives the rig the motion's body_estimate (SAM3D Body's median shape and scale
     for the person) instead of the average body. With fingers off, the fingers keep the
-    rig's rest pose and move rigidly with the wrist.
+    rig's rest pose and move rigidly with the wrist. hand_rest, SMPL-H rest joints (52, 3)
+    from the body model, gives the exact rest hands; without it they are recovered from
+    the motion, which is imprecise for the fingers.
     """
     comfy.model_management.load_models_gpu([sam3d_patcher])
     inner = sam3d_patcher.model
@@ -178,6 +189,8 @@ def map_pose_data(sam3d_patcher, motion, body_estimate=False, fingers=True):
     world_rot = global_rotations(SMPLH_PARENTS, motion["rotations"].double().numpy())
     motion_joints = motion["joint_positions"].double().numpy()
     motion_rest = _motion_rest_pose(world_rot, motion_joints)
+    if hand_rest is not None:
+        motion_rest = _with_hand_rest(motion_rest, hand_rest)
     align = _rest_alignment(parents, bind_pos, motion_rest)
     if not fingers:
         align = {j: v for j, v in align.items() if j not in _FINGER_JOINTS}
